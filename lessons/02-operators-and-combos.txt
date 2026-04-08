@@ -1,0 +1,258 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 02: Operators & Combos
+==============================================================================
+
+  Now that you can navigate with motions, combine them with operators --
+  the core of Vim's editing language.
+
+      OPERATOR + MOTION = ACTION
+
+  REMEMBER: kj exits Insert mode. x deletes to the black hole register
+  ("_x) so it will not overwrite your yank. u to undo, Ctrl-r to redo.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Core Operators (d / c / y + motion)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  d   Delete (cut)     c   Change (delete + Insert mode)     y   Yank (copy)
+
+  dw    Delete to next word       cw    Change current word
+  d$    Delete to end of line     c$    Change to end of line
+  d0    Delete to line start      cf"   Change through next quote
+  dG    Delete to end of file     yw    Yank one word
+  d3w   Delete 3 words            y$    Yank to end of line
+  df)   Delete through next ")"   y3j   Yank current line + 3 below
+  dt,   Delete up to next ","
+
+  TRY IT NOW:
+  > 1. Cursor on "requests" below. Press dw to delete it. Undo with u.
+  > 2. Press cw, type "httpx", press kj. Undo with u.
+  > 3. Cursor on "timeout". Press d$ to delete to end of line. Undo.
+  > 4. Press yf) to yank through the closing paren.
+
+    response = requests.get(url, timeout=30, verify=True)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Line Operators (dd / cc / yy / D / C)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  dd  Delete entire line    cc  Change entire line    yy  Yank entire line
+  D   Delete to end (=d$)   C   Change to end (=c$)   Y   Yank entire line
+  p   Paste after/below     P   Paste before/above
+
+  TRY IT NOW:
+  > 1. Cursor on "print" line. Press yy then p to paste a copy below. Undo.
+  > 2. Press dd to delete the line. Undo.
+  > 3. Move to "INFO". Press C, type "DEBUG", press kj. Undo.
+
+    logger.setLevel(logging.INFO)
+    print(f"Logger configured: {logger.name}")
+    handler = StreamHandler(sys.stdout)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Counts (3dw / 2dd / 5j)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Prefix any command with a count:  3dw  2dd  5yy  d5j  4j
+
+  With relativenumber, the gutter tells you the exact count. If a
+  function body ends 7 lines below, type d7j to delete it all.
+
+  TRY IT NOW:
+  > 1. Cursor on first "step" line. There are 4 step lines.
+  > 2. Press 4dd to delete all four. Undo with u.
+  > 3. Press 3dw on line 1 to delete "step_one: Run". Undo.
+
+  pipeline:
+    step_one: Run unit tests
+    step_two: Run integration tests
+    step_three: Build Docker image
+    step_four: Push to registry
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: The Dot Command (.)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  The dot command repeats your last change -- the most powerful key in Vim.
+
+  Strategy: make one edit, then repeat with . everywhere else.
+
+  Example -- adding "self." before variables:
+    1. Cursor on "db" below. Press i, type "self.", press kj.
+    2. Move to "cache" (j^w). Press . to repeat.
+    3. Move to "logger". Press . again.
+
+        db = session
+        cache = redis_client
+        logger = logging.getLogger(__name__)
+
+  TRY IT NOW:
+  > 1. Change "print" to "logger.info": cursor on "print", press cw,
+  >    type "logger.info", press kj.
+  > 2. Search next "print" with /print<Enter>. Press . to repeat.
+  > 3. Press n. for the third occurrence.
+
+    print(f"Starting deployment for {service}")
+    print(f"Pulling image {image}:{tag}")
+    print(f"Deployment complete: {service}")
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. TUTORIAL: Undo / Redo (u / Ctrl-r)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  u        Undo last change       Ctrl-r   Redo       3u   Undo 3 changes
+
+  undofile is enabled -- undo history persists across sessions. Each Normal
+  mode command is one undo unit. In Insert mode, everything from entering
+  to leaving is one unit (exit Insert frequently for granular undo).
+
+  TRY IT NOW:
+  > Make several edits below, then u to undo each, Ctrl-r to redo.
+
+    ALLOWED_HOSTS = ["api.example.com", "staging.example.com"]
+    MAX_RETRIES = 3
+    TIMEOUT_SECONDS = 30
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Delete Function Body                         Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Delete the body but keep the def line and docstring.
+
+  BEFORE:
+
+    def process_webhook(payload: dict, secret: str) -> dict:
+        """Process an incoming webhook and validate its signature."""
+        signature = hmac.new(secret.encode(), json.dumps(payload).encode(), hashlib.sha256)
+        expected = payload.pop("signature", None)
+        if not hmac.compare_digest(signature.hexdigest(), expected):
+            raise SecurityError("Invalid webhook signature")
+        event_type = payload.get("event")
+        handler = WEBHOOK_HANDLERS.get(event_type)
+        if handler is None:
+            raise UnknownEventError(f"No handler for event: {event_type}")
+        result = handler(payload)
+        return {"status": "processed", "event": event_type, "result": result}
+
+  ---
+  AFTER:
+
+    def process_webhook(payload: dict, secret: str) -> dict:
+        """Process an incoming webhook and validate its signature."""
+
+  ---
+  HINT: Cursor on "signature" line. Count lines with relative numbers.
+  OPTIMAL: Move to "signature" line, press 9dd.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Change Parameters                            Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Change timeout default from 30 to 60 in all three functions.
+        Use the dot command after the first edit.
+
+  BEFORE:
+
+    def fetch_users(api_url: str, timeout: int = 30) -> list[dict]:
+        response = httpx.get(f"{api_url}/users", timeout=timeout)
+        return response.json()
+
+    def fetch_orders(api_url: str, timeout: int = 30) -> list[dict]:
+        response = httpx.get(f"{api_url}/orders", timeout=timeout)
+        return response.json()
+
+    def fetch_products(api_url: str, timeout: int = 30) -> list[dict]:
+        response = httpx.get(f"{api_url}/products", timeout=timeout)
+        return response.json()
+
+  ---
+  AFTER: timeout: int = 60 in each function
+  ---
+  HINT: /30<Enter> to find first "30". cw60<kj> to change it. n. to repeat.
+  OPTIMAL: /30<Enter> cw60<kj> n. n.  (~11 keystrokes)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  8. CHALLENGE: Dot Command Refactor                         Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Rename "data" to "payload" everywhere in this function.
+
+  BEFORE:
+
+    def transform_event(data: dict) -> dict:
+        """Transform raw event data into canonical format."""
+        data = {k.lower(): v for k, v in data.items()}
+        data["timestamp"] = datetime.fromisoformat(data["timestamp"])
+        data["source"] = data.get("source", "unknown").strip()
+        data["event_id"] = uuid.uuid5(uuid.NAMESPACE_DNS, json.dumps(data))
+        return data
+
+  ---
+  AFTER: every "data" replaced with "payload"
+  ---
+  HINT: /data<Enter> to find first. cw to change, type "payload", kj.
+        Then n. to find next and repeat. Continue for all occurrences.
+  NOTE: For project-wide renames, use LSP rename: <Space>rn.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  9. CHALLENGE: Complex Edit                                 Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Transform the flat dictionary into the nested structure below.
+
+  BEFORE:
+
+    config = {
+        "db_host": "postgres.internal",
+        "db_port": 5432,
+        "db_name": "appdb",
+        "cache_host": "redis.internal",
+        "cache_port": 6379,
+        "cache_ttl": 3600,
+        "log_level": "INFO",
+        "log_format": "json",
+    }
+
+  ---
+  AFTER:
+
+    config = {
+        "database": {
+            "host": "postgres.internal",
+            "port": 5432,
+            "name": "appdb",
+        },
+        "cache": {
+            "host": "redis.internal",
+            "port": 6379,
+            "ttl": 3600,
+        },
+        "logging": {
+            "level": "INFO",
+            "format": "json",
+        },
+    }
+
+  ---
+  HINT: Combine dd, O/o, c/d with motions, >> for indent, . to repeat.
+  STRATEGY:
+    1. O above db lines to add "database": {. Close with }, after the group.
+    2. Strip "db_" prefixes: f" then cf_ to change. Repeat with . on next.
+    3. V2j >> to indent the three db lines.
+    4. Repeat the pattern for cache and log groups.
+
+==============================================================================
+  LESSON 02 COMPLETE - Key Takeaways
+==============================================================================
+
+  1. OPERATOR + MOTION = ACTION. d, c, y + any motion.
+  2. Double to act on lines: dd, cc, yy. D/C act to end of line.
+  3. Counts multiply: 3dw, 5dd. Use relative numbers for the count.
+  4. The dot command (.) repeats last change. Structure edits to be
+     repeatable, then n. your way through the file.
+  5. u/Ctrl-r for undo/redo. undofile persists history across sessions.
+  6. p/P paste after/before. x goes to black hole (safe for yank).
+
+  NEXT: 03-text-objects.txt
+
+==============================================================================

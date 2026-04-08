@@ -1,0 +1,238 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 04: Visual Mode Mastery
+==============================================================================
+
+  Visual mode: SELECT first, then ACT. The opposite of normal mode's
+  verb-then-motion. Essential for block editing and column operations.
+
+==============================================================================
+  SECTION 1: Three Visual Modes
+==============================================================================
+
+  v       Character-wise — select arbitrary spans of text
+  V       Line-wise — select whole lines (moving, indenting, deleting)
+  Ctrl-V  Block (column) — rectangular selections, column editing
+
+  In all modes: o swaps cursor to other end, kj exits, gv reselects.
+
+  ............................................................................
+  TRY IT NOW on the text below: v then e (select word), kj to cancel.
+  Then V then j (select 2 lines). Then Ctrl-V then 2j (block select).
+
+    alpha bravo charlie
+    delta echo foxtrot
+    golf hotel india
+    juliet kilo lima
+  ............................................................................
+
+==============================================================================
+  SECTION 2: Visual + Operators
+==============================================================================
+
+  After selecting, apply:  d (delete), c (change), y (yank),
+  > (indent 4 spaces), < (unindent), = (auto-indent),
+  ~ (toggle case), u (lowercase), U (uppercase), gq (reformat).
+
+  KEY: gv reselects the last selection. Use V + select + > + gv + >
+  to indent twice.
+
+  ............................................................................
+  TRY IT NOW: Select the print lines with V2j, press > to indent.
+  Press gv then > again. Undo with u.
+
+def greet(name):
+print("Hello")
+print(f"Welcome, {name}")
+print("Goodbye")
+  ............................................................................
+
+==============================================================================
+  SECTION 3: Block Mode Power
+==============================================================================
+
+  MULTI-LINE INSERT:  Ctrl-V, select column, I, type text, kj
+  MULTI-LINE APPEND:  Ctrl-V, select column, A, type text, kj
+  COLUMN DELETE:      Ctrl-V, select block, d
+  COLUMN REPLACE:     Ctrl-V, select block, r{char}
+
+  TIP: $ in block mode extends selection to end of every line.
+
+  ............................................................................
+  TRY IT NOW: Cursor on "s" of "server1". Ctrl-V, 3j, I, type
+  "web-", kj. Undo, then try $ then A to append ":8080" to all.
+
+    server1  10.0.0.1
+    server2  10.0.0.2
+    server3  10.0.0.3
+    server4  10.0.0.4
+  ............................................................................
+
+==============================================================================
+  CHALLENGE 1: Add Prefix to Multiple Lines                   Difficulty: *
+==============================================================================
+
+  GOAL: Add "self." prefix to each variable assignment.
+
+  ---- BEFORE ----
+class DatabaseConfig:
+    def __init__(self, host, port, dbname):
+        host = host
+        port = port
+        dbname = dbname
+        timeout = 30
+        retries = 3
+        pool_size = 5
+  ---- END BEFORE ----
+
+  ---- AFTER ----
+class DatabaseConfig:
+    def __init__(self, host, port, dbname):
+        self.host = host
+        self.port = port
+        self.dbname = dbname
+        self.timeout = 30
+        self.retries = 3
+        self.pool_size = 5
+  ---- END AFTER ----
+
+  HINT: Cursor on "h" of first "host = host". Ctrl-V, 5j, I,
+  type "self.", kj.
+
+  OPTIMAL: Ctrl-V  5j  I  self.  kj  (5 actions)
+
+==============================================================================
+  CHALLENGE 2: Comment/Uncomment Code Block                   Difficulty: **
+==============================================================================
+
+  GOAL A: Add "# " before each logger.debug line.
+  GOAL B: Remove "# " to uncomment.
+
+  ---- BEFORE ----
+def process_request(request):
+    validate_input(request)
+    logger.debug(f"Processing: {request.id}")
+    logger.debug(f"Headers: {request.headers}")
+    logger.debug(f"Body size: {len(request.body)}")
+    logger.debug(f"Method: {request.method}")
+    result = handle(request)
+    return result
+  ---- END BEFORE ----
+
+  ---- AFTER (Part A — commented) ----
+def process_request(request):
+    validate_input(request)
+    # logger.debug(f"Processing: {request.id}")
+    # logger.debug(f"Headers: {request.headers}")
+    # logger.debug(f"Body size: {len(request.body)}")
+    # logger.debug(f"Method: {request.method}")
+    result = handle(request)
+    return result
+  ---- END AFTER ----
+
+  HINT A: Cursor on "l" of first logger. Ctrl-V, 3j, I, "# ", kj.
+  OPTIMAL A: Ctrl-V  3j  I  #   kj  (5 actions)
+
+  HINT B: Cursor on "#" of first comment. Ctrl-V, 3j, l, d.
+  OPTIMAL B: Ctrl-V  3j  l  d  (4 actions)
+
+==============================================================================
+  CHALLENGE 3: Align YAML Values                              Difficulty: **
+==============================================================================
+
+  GOAL: Align all values to start at the same column.
+
+  ---- BEFORE ----
+app:
+  name: myapp
+  version: 2.1.0
+  port: 8080
+  host: 0.0.0.0
+  debug: true
+  workers: 4
+  timeout: 30
+  ---- END BEFORE ----
+
+  ---- AFTER ----
+app:
+  name:       myapp
+  version:    2.1.0
+  port:       8080
+  host:       0.0.0.0
+  debug:      true
+  workers:    4
+  timeout:    30
+  ---- END AFTER ----
+
+  HINT: Keys have different lengths, so no single block operation works.
+  Strategy: group lines needing the same number of spaces. Use Ctrl-V
+  with I to insert spaces per group. Or use f: then a to append spaces
+  per line, using . to repeat.
+
+  No single-step optimal — this teaches combining block mode with judgment.
+
+==============================================================================
+  CHALLENGE 4: Restructure Python List                        Difficulty: ***
+==============================================================================
+
+  GOAL: Sort this Django INSTALLED_APPS list alphabetically.
+
+  ---- BEFORE ----
+INSTALLED_APPS = [
+    "django.contrib.sessions",
+    "django.contrib.auth",
+    "django.contrib.admin",
+    "myapp.core",
+    "django.contrib.contenttypes",
+    "myapp.api",
+    "django.contrib.staticfiles",
+    "myapp.users",
+]
+  ---- END BEFORE ----
+
+  ---- AFTER ----
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.staticfiles",
+    "myapp.api",
+    "myapp.core",
+    "myapp.users",
+]
+  ---- END AFTER ----
+
+  HINT: V on first item, 6j to select all items, type :sort Enter.
+  Neovim fills :'<,'> automatically for the visual range.
+
+  OPTIMAL: V  6j  :sort  Enter  (4 actions)
+
+  BONUS: Collapse to single line with V + J (join). Re-expand with
+  :'<,'>s/, /,\r    /g
+
+==============================================================================
+  QUICK REFERENCE: Visual Mode Commands
+==============================================================================
+
+  v / V / Ctrl-V .... Enter character / line / block visual mode
+  gv ................ Reselect last selection
+  o / O ............. Swap cursor to other end / corner
+  d / c / y ......... Delete / change / yank selection
+  > / < / = ......... Indent / unindent / auto-indent
+  ~ / u / U ......... Toggle / lower / upper case
+  I / A ............. Insert / append in block mode
+  r{char} ........... Replace all selected chars
+  : ................. Command mode with visual range pre-filled
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  1. Three modes: v (character), V (line), Ctrl-V (block).
+  2. Select-then-act: see your selection before applying operators.
+  3. Block mode I/A: insert or append on multiple lines at once.
+  4. gv reselects — essential for repeated indentation.
+  5. Combine visual with ex commands: :sort, :s/old/new/g, :normal.
+
+  Next lesson: Registers & Clipboard (Lesson 05)
+==============================================================================

@@ -1,0 +1,684 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 17: DevOps & Config Files
+==============================================================================
+
+  Welcome to the DevOps editing lesson. Infrastructure-as-code files --
+  YAML, Dockerfiles, Terraform, GitHub Actions -- have their own editing
+  patterns. Indentation matters. Blocks are deeply nested. Values repeat
+  across resources. This lesson teaches you the Neovim techniques that
+  make config file editing fast and precise.
+
+  WHAT YOU WILL LEARN:
+  - YAML indentation control with >> , << , and visual block mode
+  - Dockerfile multi-line editing and continuation management
+  - Terraform block navigation and cross-resource substitution
+  - GitHub Actions workflow editing patterns
+  - Hands-on challenges with real DevOps files
+
+  PREREQUISITES:
+  - Lessons 1-16 completed
+  - practice_files/devops/ directory available
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: YAML Editing
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  YAML is whitespace-sensitive. One wrong indent breaks the whole file.
+  Neovim gives you precise control over indentation.
+
+  --- INDENTATION CONTROL ---
+
+  TRY IT NOW:
+  > 1. Open a YAML file:  Space ff  then type  .yml
+  > 2. Place cursor on a line and press  >>  to indent it one level.
+  > 3. Press  <<  to dedent it one level.
+  > 4. To indent a block of 5 lines:  5>>
+  > 5. To indent a paragraph (lines until next blank line):
+  >    Press  >ip  (indent inner paragraph).
+  > 6. To re-indent a block to match its context:
+  >    Select it with  vip  then press  =  to auto-indent.
+
+  NOTE: >>  and  <<  use your shiftwidth setting (usually 2 for YAML).
+  Check with  :set shiftwidth?
+
+  --- VISUAL BLOCK MODE FOR ALIGNMENT ---
+
+  Given misaligned YAML values:
+
+      database_host: localhost
+      database_port: 5432
+      database_name: myapp
+      database_user: admin
+
+  TRY IT NOW:
+  > 1. To add a prefix to all values: place cursor on the "l" of
+  >    "localhost" and press  Ctrl-v  to enter visual block mode.
+  > 2. Press  3j  to extend the selection down 3 lines.
+  > 3. Press  I  (capital I) to insert before the block.
+  > 4. Type  "production-"  then press  kj .
+  >    All four lines now have the prefix.
+
+  --- NAVIGATING YAML SECTIONS ---
+
+  TRY IT NOW:
+  > 1. Press  {  to jump to the previous blank line (section boundary).
+  > 2. Press  }  to jump to the next blank line.
+  > 3. Use  /^[a-z]<CR>  to search for top-level keys (no indent).
+  > 4. Use  Space fg  and type a key name to grep across all YAML files.
+
+  --- DUPLICATING AND MODIFYING SECTIONS ---
+
+  TRY IT NOW:
+  > 1. To duplicate a YAML block: place cursor on the first line of a
+  >    section, press  V  to start line-visual mode.
+  > 2. Press  }  to select until the next blank line.
+  > 3. Press  y  to yank, then  }  to move past the section, then  p
+  >    to paste below.
+  > 4. Edit the pasted copy: use  ciw  on key names, ci" on values.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Dockerfile Editing
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Dockerfiles use multi-line RUN commands with backslash continuations,
+  ARG/ENV blocks, and COPY instructions that benefit from block editing.
+
+  --- MULTI-LINE EDITING ---
+
+  Given:
+
+      RUN apt-get update && \
+          apt-get install -y \
+          python3 \
+          python3-pip \
+          curl
+
+  TRY IT NOW:
+  > 1. To add a new package: press  /curl<CR>  to find "curl".
+  > 2. Press  A  to append at end of line. Type  \  then press Enter.
+  > 3. Type the spaces to align, then type  wget  and press  kj .
+  > 4. To remove a package: place cursor on the  python3-pip \  line
+  >    and press  dd  to delete it.
+  > 5. Fix the continuation: the line above now ends with  \  but the
+  >    line below might not need it. Check and adjust.
+
+  --- JOINING AND SPLITTING LINES ---
+
+  TRY IT NOW:
+  > 1. To join a continuation onto one line:  select the RUN block with
+  >    V  then  }  and press  J  (join). This merges selected lines,
+  >    removing the backslashes.
+  > 2. To split one long line: position cursor where you want the break.
+  >    Press  i  to insert, type  \  then Enter and spaces.
+
+  --- ARG/ENV BLOCK EDITING ---
+
+  Given:
+
+      ENV APP_NAME=myapp
+      ENV APP_PORT=8080
+      ENV APP_ENV=production
+      ENV APP_DEBUG=false
+
+  TRY IT NOW:
+  > 1. To change all ENV to ARG: place cursor on the first "ENV".
+  > 2. Press  Ctrl-v  to enter visual block mode.
+  > 3. Press  3j  to extend down to all four lines.
+  > 4. Press  c  to change the selected block.
+  > 5. Type  ARG  and press  kj .  All four lines now say ARG.
+
+  > ALTERNATIVE: Use substitution for the whole file:
+  >   :%s/^ENV /ARG /g
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Terraform/HCL
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Terraform files use nested brace-delimited blocks. Vim's %  key and
+  text objects for braces are essential here.
+
+  --- BLOCK NAVIGATION ---
+
+  Given:
+
+      resource "aws_instance" "web" {
+        ami           = "ami-0c55b159cbfafe1f0"
+        instance_type = "t2.micro"
+
+        tags = {
+          Name        = "web-server"
+          Environment = "production"
+        }
+      }
+
+  TRY IT NOW:
+  > 1. Place cursor on the opening  {  of the resource block.
+  > 2. Press  %  to jump to the matching closing  } .
+  > 3. Press  %  again to jump back.
+  > 4. Place cursor inside the block and press  ci{  to delete
+  >    everything inside and start typing new content (undo with  u ).
+  > 5. Press  vi{  to visually select the block contents.
+  > 6. Press  va{  to select including the braces themselves.
+
+  --- CROSS-RESOURCE SUBSTITUTION ---
+
+  To change "t2.micro" to "t3.medium" across all resources:
+
+  TRY IT NOW:
+  > 1. Run  :%s/t2\.micro/t3.medium/gc
+  >    The  c  flag asks for confirmation on each match.
+  > 2. Press  y  to confirm or  n  to skip each occurrence.
+  > 3. To change just in a range: visually select the resource block
+  >    with  va{  then type  :  -- the range is auto-filled.
+  >    Type  s/t2\.micro/t3.medium/g  and press Enter.
+
+  --- ADDING TAGS TO ALL RESOURCES ---
+
+  TRY IT NOW:
+  > 1. Use  Space fg  to grep for  tags  across .tf files.
+  > 2. For each resource, navigate to the tags block.
+  > 3. Place cursor on the last tag line and press  o  to add:
+  >      ManagedBy = "terraform"
+  > 4. Record this as a macro to repeat across resources:
+  >    Press  qq  to start recording into register q.
+  >    Do the edit, then press  /tags =<CR>  to jump to the next
+  >    tags block.  Press  q  to stop recording.
+  >    Press  @q  to replay.  Press  3@q  to replay 3 more times.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: GitHub Actions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GitHub Actions YAML files have deep nesting and repetitive structure.
+
+  --- EDITING WORKFLOW STEPS ---
+
+  Given:
+
+      steps:
+        - name: Checkout code
+          uses: actions/checkout@v4
+
+        - name: Set up Python
+          uses: actions/setup-python@v5
+          with:
+            python-version: "3.11"
+
+  TRY IT NOW:
+  > 1. To add a new step after "Set up Python": navigate to the blank
+  >    line after the step and press  o  to open a new line.
+  > 2. Type the step with correct indentation (8 spaces for - name:).
+  > 3. Faster: yank an existing step with  V  then select to the next
+  >    blank line with  }  then  y . Paste with  p  and modify.
+
+  --- MANAGING MATRIX CONFIGURATIONS ---
+
+  Given:
+
+      strategy:
+        matrix:
+          python-version: ["3.9", "3.10", "3.11"]
+          os: [ubuntu-latest, macos-latest]
+
+  TRY IT NOW:
+  > 1. To add a Python version: press  f]  to find the closing bracket.
+  > 2. Press  i  to insert before it. Type  , "3.12"  and press  kj .
+  > 3. To add a new matrix dimension: yank the os line with  yy ,
+  >    paste below with  p , then  ciw  on "os" and type "node-version".
+  >    Change the values with  ci[  to replace the bracket contents.
+
+  --- INDENTATION AWARENESS ---
+
+  YAML errors in GitHub Actions are usually indentation problems.
+
+  TRY IT NOW:
+  > 1. If a block is wrongly indented, select it with  vip .
+  > 2. Press  >  or  <  to shift it. Repeat with  .  (dot) if needed.
+  > 3. Press  =ip  to let Neovim auto-indent the paragraph (works best
+  >    if the filetype indent rules are configured for YAML).
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: Docker Compose Editing                        Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Edit practice_files/devops/docker-compose.yml to add a service,
+  change ports, and add environment variables.
+
+  BEFORE:
+
+      version: "3.8"
+      services:
+        web:
+          image: nginx:alpine
+          ports:
+            - "80:80"
+          volumes:
+            - ./html:/usr/share/nginx/html
+
+        api:
+          build: ./api
+          ports:
+            - "3000:3000"
+          environment:
+            - NODE_ENV=production
+
+  AFTER:
+
+      version: "3.8"
+      services:
+        web:
+          image: nginx:alpine
+          ports:
+            - "8080:80"
+          volumes:
+            - ./html:/usr/share/nginx/html
+          environment:
+            - VIRTUAL_HOST=myapp.local
+            - VIRTUAL_PORT=80
+
+        api:
+          build: ./api
+          ports:
+            - "3000:3000"
+            - "3001:3001"
+          environment:
+            - NODE_ENV=production
+            - DATABASE_URL=postgres://db:5432/myapp
+            - REDIS_URL=redis://cache:6379
+
+        cache:
+          image: redis:7-alpine
+          ports:
+            - "6379:6379"
+          volumes:
+            - cache_data:/data
+
+      volumes:
+        cache_data:
+
+  CHANGES REQUIRED:
+  1. Change web port "80:80" to "8080:80" -- use  ci"  on the port string.
+  2. Add environment block to web service -- use  o  after volumes.
+  3. Add two more environment vars to api -- use  yyp  then  ci" .
+  4. Add a port to api -- use  yyp  then  ci" .
+  5. Add entire cache service -- yank the api block, paste, modify.
+  6. Add volumes section at the bottom.
+
+  HINT: To yank the api service block, place cursor on "    api:" and
+  press  V  then  }  (or continue selecting with j) until you have the
+  full block, then  y . Move to the end and  p  to paste.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Kubernetes Manifest                           Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Edit practice_files/devops/deployment.yaml to add labels,
+  adjust resources, and add an init container.
+
+  BEFORE:
+
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: myapp
+        labels:
+          app: myapp
+      spec:
+        replicas: 2
+        selector:
+          matchLabels:
+            app: myapp
+        template:
+          metadata:
+            labels:
+              app: myapp
+          spec:
+            containers:
+              - name: myapp
+                image: myapp:1.0.0
+                ports:
+                  - containerPort: 8080
+                resources:
+                  requests:
+                    memory: "128Mi"
+                    cpu: "250m"
+                  limits:
+                    memory: "256Mi"
+                    cpu: "500m"
+
+  AFTER:
+
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: myapp
+        labels:
+          app: myapp
+          version: "2.0.0"
+          team: platform
+          managed-by: argocd
+      spec:
+        replicas: 3
+        selector:
+          matchLabels:
+            app: myapp
+        template:
+          metadata:
+            labels:
+              app: myapp
+              version: "2.0.0"
+          spec:
+            initContainers:
+              - name: wait-for-db
+                image: busybox:1.36
+                command: ["sh", "-c", "until nc -z db 5432; do sleep 1; done"]
+            containers:
+              - name: myapp
+                image: myapp:2.0.0
+                ports:
+                  - containerPort: 8080
+                resources:
+                  requests:
+                    memory: "256Mi"
+                    cpu: "500m"
+                  limits:
+                    memory: "512Mi"
+                    cpu: "1000m"
+                env:
+                  - name: DATABASE_HOST
+                    value: "db"
+                  - name: LOG_LEVEL
+                    value: "info"
+
+  CHANGES REQUIRED:
+  1. Add 3 labels under metadata.labels -- use  o  to add new lines.
+  2. Change replicas from 2 to 3 -- use  ciw  on the number.
+  3. Add version label to template.metadata.labels -- use  o .
+  4. Add initContainers block before containers:
+     - Navigate to "containers:" with  /containers<CR>
+     - Press  O  (open above) and type the init container block.
+     - Match the indentation (12 spaces for the key).
+  5. Change image tag from 1.0.0 to 2.0.0 -- use  ci"  or  f1cw2.0.0 .
+  6. Update resource values -- use  ci"  on each value.
+  7. Add env block after resources -- use  o  and type with correct indent.
+
+  HINT: For repetitive label additions, use  yy  to yank a label line,
+  p  to paste, then  ciw  on the key and value. For resource values,
+  use  ci"  to quickly change quoted values.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Terraform Variables                           Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Edit practice_files/devops/terraform.tf to add variables,
+  change instance types, and add tags to all resources.
+
+  BEFORE:
+
+      variable "region" {
+        default = "us-east-1"
+      }
+
+      variable "instance_type" {
+        default = "t2.micro"
+      }
+
+      resource "aws_instance" "web" {
+        ami           = var.ami_id
+        instance_type = var.instance_type
+
+        tags = {
+          Name = "web-server"
+        }
+      }
+
+      resource "aws_instance" "worker" {
+        ami           = var.ami_id
+        instance_type = var.instance_type
+        count         = 3
+
+        tags = {
+          Name = "worker-${count.index}"
+        }
+      }
+
+      resource "aws_s3_bucket" "data" {
+        bucket = "myapp-data-bucket"
+
+        tags = {
+          Name = "data-bucket"
+        }
+      }
+
+  AFTER:
+
+      variable "region" {
+        default = "us-west-2"
+      }
+
+      variable "instance_type" {
+        default = "t3.medium"
+      }
+
+      variable "environment" {
+        default     = "staging"
+        description = "Deployment environment"
+      }
+
+      variable "team" {
+        default     = "platform"
+        description = "Owning team"
+      }
+
+      resource "aws_instance" "web" {
+        ami           = var.ami_id
+        instance_type = var.instance_type
+
+        tags = {
+          Name        = "web-server"
+          Environment = var.environment
+          Team        = var.team
+          ManagedBy   = "terraform"
+        }
+      }
+
+      resource "aws_instance" "worker" {
+        ami           = var.ami_id
+        instance_type = var.instance_type
+        count         = 3
+
+        tags = {
+          Name        = "worker-${count.index}"
+          Environment = var.environment
+          Team        = var.team
+          ManagedBy   = "terraform"
+        }
+      }
+
+      resource "aws_s3_bucket" "data" {
+        bucket = "myapp-data-bucket"
+
+        tags = {
+          Name        = "data-bucket"
+          Environment = var.environment
+          Team        = var.team
+          ManagedBy   = "terraform"
+        }
+      }
+
+  CHANGES REQUIRED:
+  1. Change region default -- use  ci"  to change "us-east-1" to "us-west-2".
+  2. Change instance_type default -- use  ci"  to change "t2.micro" to
+     "t3.medium".
+  3. Add two new variable blocks after instance_type:
+     - Yank the instance_type block with  V  then %  then  y .
+     - Paste with  p  twice. Modify each copy.
+  4. Add 3 tag lines to EACH resource's tags block (3 resources total):
+     - Do the first one manually.
+     - Record a macro:  qq  -> navigate to next tags -> add lines ->  q
+     - Replay:  2@q  for the remaining two resources.
+
+  HINT: The macro approach for tags -- record yourself doing:
+  >  /tags = {<CR>   (find next tags block)
+  >  j                (move into the block)
+  >  o                (new line)
+  >  Type the 3 tag lines
+  >  kj               (back to normal mode)
+  Then replay with  @q  for each remaining tags block.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  8. CHALLENGE: CI Pipeline Editing                           Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Edit practice_files/devops/.github/workflows/ci.yml to add
+  a new job, modify the matrix, and add caching.
+
+  BEFORE:
+
+      name: CI Pipeline
+      on:
+        push:
+          branches: [main]
+        pull_request:
+          branches: [main]
+
+      jobs:
+        test:
+          runs-on: ubuntu-latest
+          strategy:
+            matrix:
+              python-version: ["3.10", "3.11"]
+          steps:
+            - uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                python-version: ${{ matrix.python-version }}
+
+            - name: Install dependencies
+              run: |
+                pip install -r requirements.txt
+
+            - name: Run tests
+              run: |
+                python -m pytest tests/ -v
+
+  AFTER:
+
+      name: CI Pipeline
+      on:
+        push:
+          branches: [main, develop]
+        pull_request:
+          branches: [main, develop]
+
+      jobs:
+        test:
+          runs-on: ubuntu-latest
+          strategy:
+            matrix:
+              python-version: ["3.10", "3.11", "3.12"]
+              os: [ubuntu-latest, macos-latest]
+          steps:
+            - uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                python-version: ${{ matrix.python-version }}
+
+            - name: Cache pip packages
+              uses: actions/cache@v4
+              with:
+                path: ~/.cache/pip
+                key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+                restore-keys: |
+                  ${{ runner.os }}-pip-
+
+            - name: Install dependencies
+              run: |
+                pip install -r requirements.txt
+
+            - name: Run tests
+              run: |
+                python -m pytest tests/ -v --tb=short
+
+        lint:
+          runs-on: ubuntu-latest
+          steps:
+            - uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                python-version: "3.12"
+
+            - name: Install linters
+              run: |
+                pip install ruff mypy
+
+            - name: Run ruff
+              run: |
+                ruff check .
+
+            - name: Run mypy
+              run: |
+                mypy src/ --ignore-missing-imports
+
+  CHANGES REQUIRED:
+  1. Add "develop" to both branch arrays:
+     - Find  [main]  and change to  [main, develop]  using  ci[  .
+     - Use  n  to find the next occurrence and repeat with  .  (dot).
+  2. Add "3.12" to the Python version matrix:
+     - Find the array, press  f]  then  i  to insert  , "3.12"  .
+  3. Add os matrix dimension:
+     - Yank the python-version line, paste below, edit with  ci"  and ciw.
+  4. Add the cache step BEFORE "Install dependencies":
+     - Navigate to "Install dependencies" with  /Install dep<CR> .
+     - Press  O  (repeatedly or with count) to open lines above.
+     - Type the entire cache step with correct indentation.
+  5. Add  --tb=short  to the pytest command:
+     - Find the pytest line with  /pytest<CR> .
+     - Press  A  to append, type  --tb=short  .
+  6. Add the entire lint job after the test job:
+     - Yank the test job block and paste at the end.
+     - Rename "test" to "lint" with  ciw .
+     - Delete the strategy/matrix section (select with  V  then
+       several  j  presses, then  d ).
+     - Modify the steps to match the AFTER block.
+
+  HINT: This is a complex edit. Break it into stages:
+  Stage 1: Branch and matrix changes (quick fixes).
+  Stage 2: Add cache step (new block insertion).
+  Stage 3: Add lint job (yank + heavy modification).
+  Save with  :w  after each stage and check your indentation.
+
+==============================================================================
+  LESSON 17 COMPLETE - Key Takeaways
+==============================================================================
+
+  1. YAML INDENTATION: Use  >>  and  <<  for shifting, >ip  for
+     paragraph indent,  =  for auto-indent. Always check shiftwidth.
+
+  2. VISUAL BLOCK MODE: Ctrl-v  is essential for Dockerfiles (changing
+     ENV to ARG), aligning values, and adding prefixes to multiple lines.
+
+  3. BRACE NAVIGATION:  %  jumps between matching braces in Terraform.
+     ci{  and  va{  give you precise block editing.
+
+  4. MACROS FOR REPETITION: When you need to make the same edit across
+     multiple resource blocks or YAML sections, record a macro with  qq ,
+     perform the edit, jump to the next target, and  q  to stop.
+     Replay with  @q  or  5@q .
+
+  5. SUBSTITUTION WITH CONFIRMATION:  :%s/old/new/gc  lets you review
+     each change. Perfect for cross-resource edits in Terraform.
+
+  6. YANK-PASTE-MODIFY: The fastest way to add a new service, resource,
+     or job is to yank an existing one, paste it, and modify the copy.
+
+  NEXT: Lesson 18 -- Speed Run and Vim Golf. Put your skills to the
+  ultimate test with timed challenges and minimum-keystroke puzzles.
+
+==============================================================================

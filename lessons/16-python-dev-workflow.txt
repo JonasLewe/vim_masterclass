@@ -1,0 +1,354 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 16: Python Development Workflow
+==============================================================================
+
+  Welcome to the Python Development Workflow lesson. Everything you have
+  learned so far -- motions, operators, text objects, surround, LSP,
+  Telescope, splits, terminals -- comes together here. This lesson walks
+  you through realistic Python development scenarios so you can build
+  muscle memory for a complete IDE-level workflow inside Neovim.
+
+  WHAT YOU WILL LEARN:
+  - A repeatable open-navigate-understand-edit-refactor cycle
+  - Python-specific editing patterns (f-strings, comprehensions, decorators)
+  - A test-driven development workflow using splits and the terminal
+  - How to add features, fix bugs, and refactor using real project files
+
+  PREREQUISITES:
+  - Lessons 1-15 completed
+  - LSP server for Python running (pyright or pylsp)
+  - practice_files/sample_project/ available
+
+  TIP: If any LSP command shows "no client attached", run :LspInfo to
+  check that your Python LSP is active for the current buffer.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Full Development Workflow
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  A productive session follows a predictable loop:
+
+      OPEN  -->  NAVIGATE  -->  UNDERSTAND  -->  EDIT  -->  REFACTOR
+
+  Let us walk through each stage with concrete keystrokes.
+
+  --- OPEN ---
+
+  TRY IT NOW:
+  > 1. Press  Space ff  to open Telescope file finder.
+  > 2. Type  pipeline  and select a Python file from sample_project/.
+  > 3. Press  Space e   to open netrw and browse the project tree.
+  > 4. Press  Space fr  to see recently opened files -- useful to jump back.
+  > 5. Press  Space fb  to list open buffers if you have several files open.
+
+  --- NAVIGATE ---
+
+  Once inside a file, move with purpose -- never hold j or k.
+
+  TRY IT NOW:
+  > 1. Place your cursor on a class name and press  gd  to jump to its
+  >    definition (LSP go-to-definition).
+  > 2. Place your cursor on a function name and press  gr  to list every
+  >    reference across the project in a quickfix list.
+  > 3. Press  Space cs  to open the Aerial symbol sidebar. Use j/k to
+  >    browse classes and methods, then press Enter to jump.
+  > 4. Use  [d  and  ]d  to hop between diagnostic warnings/errors.
+
+  --- UNDERSTAND ---
+
+  TRY IT NOW:
+  > 1. Hover your cursor over any function call and press  K  to see
+  >    its signature and docstring in a floating window.
+  > 2. Press  Space d  to see the full diagnostic message for the
+  >    current line in a floating window.
+  > 3. Press  Space xx  to open the Trouble diagnostics panel at the
+  >    bottom -- this shows every issue in the workspace.
+
+  --- EDIT ---
+
+  TRY IT NOW:
+  > 1. Use  ciw  to change a variable name at the cursor.
+  > 2. Use  ci"  to replace the contents of a string.
+  > 3. Use  cs"'  to change double quotes to single quotes (surround).
+  > 4. In insert mode, press  Ctrl-Space  to trigger nvim-cmp, then Tab
+  >    to cycle suggestions and Enter to confirm.
+
+  --- REFACTOR ---
+
+  TRY IT NOW:
+  > 1. Place cursor on a symbol and press  Space rn  -- type the new
+  >    name and press Enter. LSP renames it across every file.
+  > 2. Press  Space ca  to see code actions (auto-imports, extract
+  >    variable, organize imports, etc.).
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Python-Specific Patterns
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Python has syntactic patterns that map well to Vim operations.
+
+  --- F-STRING EDITING ---
+
+  Given this line:
+
+      message = f"User {user.name} has {len(items)} items"
+
+  TRY IT NOW:
+  > 1. To change the format expression:  place cursor inside {user.name}
+  >    and press  ci{  to delete the expression and enter insert mode.
+  >    Type  user.full_name  then press  kj  to return to normal mode.
+  > 2. To wrap a plain string in f"":  press  cs"  then type  f"  --
+  >    wait, surround expects a single char. Instead, position on the
+  >    opening  "  and press  rf  to replace it with f, then press  l
+  >    to move right and press  a  to append the f prefix:
+  >    Simpler approach -- use  I  to go to line start, navigate to the
+  >    quote, and type  if  before it.  Or, use substitution:
+  >      :s/"/f"/  (replaces first " on the line with f")
+
+  --- DICT / LIST COMPREHENSION EDITING ---
+
+  Given:
+
+      squares = [x**2 for x in range(10)]
+
+  TRY IT NOW:
+  > 1. To change the expression:  place cursor on x**2 and use  ct<Space>
+  >    (change till space) to replace just the expression.
+  > 2. To change the iterable:  press  f(  to jump to the ( after range,
+  >    then  ci(  to change the argument inside the parentheses.
+  > 3. To convert list to dict comprehension -- change [ to { and ] to }:
+  >    press  r{  on the [  then  f]r}  to find and replace the ].
+  >    Then edit the expression to add a key:value pair.
+
+  --- DECORATOR NAVIGATION ---
+
+  TRY IT NOW:
+  > 1. When cursor is on a decorated function, press  [m  to jump to
+  >    the previous method start -- this lands on the decorator.
+  > 2. Use  ]m  to jump forward to the next method.
+  > 3. To delete a decorator line:  navigate to it and press  dd .
+  > 4. To add a decorator above a function:  press  O  (open line above)
+  >    and type  @staticmethod  then  kj .
+
+  --- IMPORT MANAGEMENT ---
+
+  TRY IT NOW:
+  > 1. Press  gg  to jump to the top of the file where imports live.
+  > 2. Use  /from<CR>  to search for import lines.
+  > 3. To add a new import:  press  O  on the first import line and type
+  >    the new import.  Press  kj  to exit insert mode.
+  > 4. Press  Space ca  on an unresolved name -- many LSP servers offer
+  >    an "auto-import" code action that adds the import for you.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Testing Workflow
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  The split + terminal workflow is ideal for test-driven development.
+
+  TRY IT NOW:
+  > 1. Open the source file:  Space ff  then type the filename.
+  > 2. Create a vertical split with the test file:
+  >      Press  Space sv  to split vertically.
+  >      In the new split, press  Space ff  and open the test file.
+  > 3. You now have source on the left, tests on the right.
+  >    Use  Ctrl-h  and  Ctrl-l  to switch between them.
+  > 4. Open a terminal at the bottom:
+  >      Press  Space tt  to open a terminal split.
+  >      Run:  python -m pytest practice_files/sample_project/ -v
+  > 5. Read the test output. Press  Ctrl-k  to go back up to the code.
+  > 6. Make a change, write the file with  :w , switch to the terminal
+  >    with  Ctrl-j , press  i  to enter terminal insert mode, then
+  >    Up-arrow and Enter to re-run the last command.
+  > 7. Press  Ctrl-\  Ctrl-n  to exit terminal mode back to normal mode.
+
+  LAYOUT TIP:
+  A good layout for TDD is:
+
+      +------------------+------------------+
+      |                  |                  |
+      |   source.py      |   test_source.py |
+      |                  |                  |
+      +------------------+------------------+
+      |         terminal (pytest)           |
+      +-------------------------------------+
+
+  To resize the terminal split, use  Ctrl-Up  or  Ctrl-Down  arrows.
+  To equalize all splits, press  Space se .
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. CHALLENGE: Add a New Feature                             Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Add a "filter_by_threshold" method to a data processing class
+  in practice_files/sample_project/. Use the full workflow.
+
+  STEPS:
+  > 1. Press  Space ff  and navigate to a Python class file in
+  >    practice_files/sample_project/.
+  > 2. Press  Space cs  to open Aerial and survey the existing methods.
+  > 3. Navigate to the end of the last method in the class.
+  > 4. Press  o  to open a new line and add this method:
+
+  CODE TO ADD:
+
+      def filter_by_threshold(self, data: list[dict], key: str,
+                               threshold: float) -> list[dict]:
+          """Filter records where key's value exceeds threshold."""
+          return [record for record in data
+                  if record.get(key, 0) > threshold]
+
+  > 5. After typing, press  kj  to return to normal mode.
+  > 6. Check diagnostics:  press  Space d  on any underlined text.
+  > 7. If imports are needed, press  Space ca  for auto-import, or
+  >    press  gg  and add them manually.
+  > 8. Write the file:  :w
+
+  VERIFICATION:
+  > Open a terminal with  Space tt  and run:
+  >   python -c "
+  >   from practice_files.sample_project.<module> import <ClassName>
+  >   obj = <ClassName>()
+  >   data = [{'score': 80}, {'score': 45}, {'score': 92}]
+  >   print(obj.filter_by_threshold(data, 'score', 50))
+  >   "
+  > Expected output: [{'score': 80}, {'score': 92}]
+
+  HINT: Use  ]m  to jump to method boundaries quickly. Use  o  at the
+  end of the last method to start typing the new one with correct indent.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: Fix and Refactor                              Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Fix bugs and refactor a Python file using LSP-powered tools.
+
+  SETUP: Open any Python file in practice_files/sample_project/.
+  (If it has no diagnostics, temporarily introduce errors to practice.)
+
+  PART A -- Fix Diagnostics:
+  > 1. Press  Space xx  to open the Trouble diagnostics panel.
+  > 2. Navigate to the first error and press Enter to jump to it.
+  > 3. Read the error with  Space d .
+  > 4. Fix the issue (wrong type, missing import, undefined variable).
+  > 5. Repeat until Trouble shows zero diagnostics.
+
+  PART B -- Rename a Variable:
+  > 1. Find a variable with a short or unclear name (e.g., "d" or "x").
+  > 2. Place cursor on it and press  Space rn .
+  > 3. Type a descriptive name like "data_record" and press Enter.
+  > 4. Verify with  gr  that all references were updated.
+
+  PART C -- Extract and Reorganize:
+  > 1. Find a long expression, e.g.:
+  >      result = [item['value'] * 1.1 for item in data if item['active']]
+  > 2. Visually select  item['value'] * 1.1  with  v  and motion keys.
+  > 3. Press  Space ca  -- if your LSP supports it, choose
+  >    "Extract variable" or "Extract method".
+  > 4. If no code action is available, do it manually:
+  >    - Yank the expression:  y
+  >    - Open a line above:  O
+  >    - Type:  adjusted_value = <paste with p>
+  >    - Replace the original expression with the variable name.
+
+  HINT: After renaming, press  u  to undo if the result is not what you
+  expected, then try again.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Full TDD Cycle                                Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Write a test first, watch it fail, implement the function, watch
+  it pass -- all without leaving Neovim.
+
+  STEP 1 -- SET UP THE LAYOUT:
+  > Open practice_files/sample_project/ in Telescope.
+  > Create the split layout:
+  >   Space sv   (vertical split)
+  >   In left pane:  open/create a source file
+  >   In right pane: open/create a test file
+  >   Space sh   (horizontal split below for terminal)
+  >   Space tt   in the bottom pane
+
+  STEP 2 -- WRITE THE TEST (in the test file):
+
+      import pytest
+
+      def test_parse_csv_line():
+          from sample_project.utils import parse_csv_line
+
+          assert parse_csv_line("a,b,c") == ["a", "b", "c"]
+          assert parse_csv_line("1,,3") == ["1", "", "3"]
+          assert parse_csv_line("") == [""]
+          assert parse_csv_line('"hello, world",b') == ["hello, world", "b"]
+
+  > Type this using nvim-cmp for completions. Press  :w  to save.
+
+  STEP 3 -- RUN THE TEST (in the terminal pane):
+  >   Ctrl-j  to move to terminal, press  i  for insert mode.
+  >   python -m pytest <test_file_path> -v
+  >   You should see FAILURES (function does not exist yet).
+  >   Press  Ctrl-\  Ctrl-n  then  Ctrl-k  to go back to the source pane.
+
+  STEP 4 -- IMPLEMENT THE FUNCTION (in the source file):
+
+      def parse_csv_line(line: str) -> list[str]:
+          """Parse a single CSV line, respecting quoted fields."""
+          result = []
+          current = []
+          in_quotes = False
+          for char in line:
+              if char == '"':
+                  in_quotes = not in_quotes
+              elif char == ',' and not in_quotes:
+                  result.append(''.join(current))
+                  current = []
+              else:
+                  current.append(char)
+          result.append(''.join(current))
+          return result
+
+  > Save with  :w .
+
+  STEP 5 -- RE-RUN THE TEST:
+  >   Ctrl-j  to terminal,  i  to enter insert mode.
+  >   Up-arrow then Enter to re-run pytest.
+  >   All tests should now PASS.
+
+  STEP 6 -- REFACTOR:
+  >   Go back to the source file with  Ctrl-k  then  Ctrl-h .
+  >   Rename "current" to "field_chars":  place cursor on it, press
+  >   Space rn , type  field_chars , press Enter.
+  >   Re-run tests to confirm nothing broke.
+
+  SUCCESS CRITERIA:
+  - You completed the full cycle without leaving Neovim.
+  - You used splits to see test and source simultaneously.
+  - You used the terminal for pytest.
+  - You used LSP rename for the refactor step.
+
+==============================================================================
+  LESSON 16 COMPLETE - Key Takeaways
+==============================================================================
+
+  1. WORKFLOW LOOP: Open (Telescope) -> Navigate (gd, gr, Aerial) ->
+     Understand (K, Space+d) -> Edit (text objects, cmp) -> Refactor
+     (Space+rn, Space+ca). Repeat.
+
+  2. PYTHON PATTERNS: Use ci{ for f-string expressions, ci( for function
+     args, r{ to convert list comps to dict comps, and [m/]m for method
+     navigation.
+
+  3. TESTING LAYOUT: Vertical split for source + test, horizontal split
+     below for terminal. Ctrl-h/j/k/l to move between them.
+
+  4. TDD IN NEOVIM: Write test -> run (fail) -> implement -> run (pass)
+     -> refactor (LSP rename) -> run (still pass). All inside Neovim.
+
+  5. LSP IS YOUR PARTNER: Let the language server handle renames,
+     imports, and diagnostics. You handle the creative editing.
+
+  NEXT: Lesson 17 covers DevOps and configuration file editing --
+  YAML, Dockerfiles, Terraform, and CI pipelines.
+
+==============================================================================

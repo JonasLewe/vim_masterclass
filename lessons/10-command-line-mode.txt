@@ -1,0 +1,265 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 10: Command-Line Mode & Ex Commands
+==============================================================================
+
+  Welcome to Lesson 10! Command-line mode unlocks Neovim's full power:
+  surgical operations across files, external tool integration, and
+  batch automation. You will learn ranges, :normal, external commands,
+  and practical Ex commands for everyday development.
+
+  CONFIG REMINDER: Leader=Space, Escape=kj, grepprg=rg, tabstop=4.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Ranges
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Every Ex command accepts a RANGE to target specific lines:
+
+    Symbol      Meaning
+    ------      -------
+    .           Current line
+    $           Last line of the file
+    %           Entire file (shorthand for 1,$)
+    5,10        Lines 5 through 10
+    .,.+5       Current line to 5 lines below
+    '<,'>       Last visual selection (auto-inserted from visual mode)
+    /pattern/   Next line matching pattern
+
+  EXAMPLES:
+    :5,10d          Delete lines 5-10
+    :.,$d           Delete from current line to end of file
+    :%s/foo/bar/g   Replace "foo" with "bar" everywhere
+    :'<,'>s/a/b/g   Substitute within visual selection
+
+  TRY IT NOW:
+  > 1. Type :5,10p to print lines 5-10 in the command area.
+  > 2. Go to any line, type :.,.+3d to delete it and 3 lines below.
+  > 3. Press u to undo.
+  > 4. Select lines with V, type :s/e/E/g -- notice the auto-filled range.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: :normal Command
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  :normal executes normal-mode keystrokes on every line in a range.
+
+  SYNTAX:  :[range]normal {commands}
+
+    :5,10normal A;          Append semicolon to lines 5-10
+    :%normal I#             Comment every line with #
+    :'<,'>normal @q         Run macro q on each selected line
+    :%normal ==             Auto-indent every line
+
+  Use :normal! (with !) to ignore custom mappings and use defaults.
+
+  TRY IT NOW with this Python code (copy into a scratch buffer):
+
+    def calculate_totals(items):
+        price = items.get("price")
+        tax = items.get("tax")
+        shipping = items.get("shipping")
+        discount = items.get("discount")
+
+  > 1. Select the assignment lines with V and j.
+  > 2. Type :normal A  # TODO: validate -- appends a comment to each.
+  > 3. Undo with u, then try :%normal I#  to comment the whole block.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: External Commands
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Neovim integrates with your shell in four ways:
+
+  RUN (output shown, buffer unchanged):
+    :!ls -la                Show directory listing
+    :!python3 %             Run current file with Python
+
+  READ (insert command output into buffer):
+    :read !command           Insert output below cursor
+    :0read !command          Insert at top of file
+
+  PIPE (send buffer to command):
+    :w !python3              Run buffer as Python script
+    :w !wc -l                Count lines in buffer
+
+  FILTER (replace content with command output):
+    :%!sort                  Sort entire file
+    :'<,'>!sort              Sort selected lines
+    :%!python3 -m json.tool  Format JSON
+    :.!sh                    Execute current line as shell command
+
+  The filter pattern sends lines to stdin, replaces them with stdout.
+
+  TRY IT NOW:
+  > 1. Type :read !date -- current date appears below your cursor.
+  > 2. Type :read !echo "Hello from the shell" to insert text.
+  > 3. Open a Python file, type :!python3 % to run it.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: Useful Ex Commands
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  INSERT GENERATED CONTENT:
+    :read !date +\%Y-\%m-\%d          Date in YYYY-MM-DD format
+    :read !seq 1 10                    Numbers 1 through 10
+    :.!python3 -c "print('=' * 78)"   Replace line with 78 equal signs
+
+  BUILT-IN POWER COMMANDS:
+    :sort           Sort alphabetically     :sort!   Reverse sort
+    :sort u         Sort + deduplicate      :sort n  Sort numerically
+    :g/pattern/d    Delete lines matching pattern
+    :v/pattern/d    Delete lines NOT matching (keep only matches)
+    :g/^$/d         Delete all blank lines
+
+  TRY IT NOW:
+  > 1. Type :read !seq 1 10, then visually select and :!sort -rn
+  > 2. Try :read !python3 -c "print('\n'.join(f'item_{i}' for i in range(5)))"
+  > 3. Try :g/^$/d on a file with blank lines to strip them out.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: Sort Python Imports                           Difficulty: *
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Sort unorganized imports alphabetically.
+
+  BEFORE:
+  ---
+    import sys
+    import json
+    import os
+    import pathlib
+    import collections
+    import datetime
+    import re
+    import hashlib
+  ---
+  AFTER:
+  ---
+    import collections
+    import datetime
+    import hashlib
+    import json
+    import os
+    import pathlib
+    import re
+    import sys
+  ---
+  HINT: Visually select with V, then type :sort
+  OPTIMAL: V{select}:sort -- about 5 keystrokes after selection.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Format JSON                                   Difficulty: **
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Format a single-line JSON blob with proper indentation.
+
+  BEFORE:
+  ---
+    {"users":[{"name":"Alice","age":30,"roles":["admin"]},{"name":"Bob","age":25,"roles":["viewer"]}],"metadata":{"version":"2.1"}}
+  ---
+  AFTER:
+  ---
+    {
+        "users": [
+            {
+                "name": "Alice",
+                "age": 30,
+                "roles": ["admin"]
+            },
+            {
+                "name": "Bob",
+                "age": 25,
+                "roles": ["viewer"]
+            }
+        ],
+        "metadata": {
+            "version": "2.1"
+        }
+    }
+  ---
+  HINT: Use :%!python3 -m json.tool (or :%!jq . if you have jq).
+  If JSON is part of a larger file, visually select it first.
+  OPTIMAL: :%!python3 -m json.tool -- one command, instant formatting.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Run Python on Selection                       Difficulty: **
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Pipe prices through Python to add formatting and a total.
+
+  BEFORE:
+  ---
+    49.99
+    125.50
+    9.99
+    74.00
+    299.95
+  ---
+  AFTER:
+  ---
+    $49.99
+    $125.50
+    $9.99
+    $74.00
+    $299.95
+    ------
+    Total: $559.43
+  ---
+  STEPS:
+  > 1. Visually select all five lines with V.
+  > 2. Type (Neovim auto-fills '<,'>):
+  >    :'<,'>!python3 -c "import sys; prices=[float(l) for l in
+  >    sys.stdin]; [print(f'${p:.2f}') for p in prices];
+  >    print('------'); print(f'Total: ${sum(prices):.2f}')"
+  > 3. The selection is replaced with formatted output.
+  HINT: :'<,'>!command sends selected lines to stdin, replaces with stdout.
+  OPTIMAL: Visual select + single :!python3 -c "..." command.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  8. CHALLENGE: Generate Boilerplate                          Difficulty: ***
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Generate a Python dataclass using :read and :normal.
+
+  TARGET OUTPUT:
+  ---
+    from dataclasses import dataclass, field
+    from typing import Optional, List
+
+    @dataclass
+    class DeploymentConfig:
+        cluster_name: str = ""
+        namespace: str = "default"
+        replicas: int = 3
+        cpu_limit: str = "500m"
+        memory_limit: str = "256Mi"
+        image_tag: str = "latest"
+  ---
+  STEPS:
+  > 1. Type the imports and class header manually.
+  > 2. Use :read to generate field names:
+  >    :read !echo "cluster_name\nnamespace\nreplicas\ncpu_limit\nmemory_limit\nimage_tag"
+  > 3. Select generated names with V, indent with :normal I        (8 spaces).
+  > 4. Add type annotations: go to first field, type A: str = ""<kj>,
+  >    then j and customize each line.
+  HINT: For full automation, use :read !python3 -c "..." to generate
+  complete typed fields in one shot:
+    :read !python3 -c "
+    fields=[('cluster_name','str','\"\"'),('namespace','str','\"default\"')]
+    [print(f'    {n}: {t} = {d}') for n,t,d in fields]"
+  OPTIMAL: :read !python3 for bulk generation, :normal for finishing touches.
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  1. RANGES target lines: % (all), . (current), $ (last), '<,'> (visual).
+  2. :normal runs normal-mode commands on every line in a range.
+  3. EXTERNAL COMMANDS: :!cmd (run), :read !cmd (insert), :w !cmd (pipe),
+     :%!cmd (filter). The filter pattern is the most powerful.
+  4. :sort, :g/pattern/d, and :v/pattern/d handle common transformations.
+  5. Combine these tools: :read for generation, :%! for formatting,
+     :normal for batch edits, :g for pattern-based operations.
+
+  NEXT LESSON: Lesson 11 - Advanced Editing Patterns
+==============================================================================

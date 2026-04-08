@@ -1,0 +1,375 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 12: Telescope Power User
+==============================================================================
+
+  Welcome to Lesson 12! Telescope is a fuzzy finder framework that transforms
+  how you navigate code. Instead of manually browsing directories or running
+  shell commands, you can find files, search content, explore keymaps, and
+  jump through your project in seconds.
+
+  In this lesson you will learn:
+  - The four core Telescope pickers and when to use each one
+  - How to navigate and control the Telescope interface
+  - How to craft powerful search patterns with live grep
+  - How to send results to quickfix for batch operations
+
+  PREREQUISITES:
+  - Telescope with fzf-native extension (already configured)
+  - ripgrep installed (required for live_grep)
+  - Practice files at: practice_files/sample_project/
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Core Telescope Commands
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Telescope provides several "pickers" -- each one searches a different
+  source. Your config maps four essential pickers to leader key (Space):
+
+  FIND FILES (Space+ff)
+  --------------------
+  Opens a fuzzy finder over all files in your project. It respects your
+  .gitignore, so build artifacts, node_modules, and __pycache__ directories
+  are automatically excluded.
+
+  TRY IT NOW:
+  > Press Space then ff
+  > Type "pipe" -- watch the results narrow to data_pipeline.py
+  > Press Enter to open the file
+
+  RECENT FILES (Space+fr)
+  -----------------------
+  Lists files you have recently opened (oldfiles), sorted by recency. This
+  is invaluable for jumping back to a file you were just editing.
+
+  TRY IT NOW:
+  > Open a few files manually (:e practice_files/sample_project/config.py)
+  > Then open another (:e practice_files/sample_project/models.py)
+  > Press Space then fr
+  > Your recently opened files appear at the top
+
+  LIVE GREP (Space+fg)
+  --------------------
+  Searches the contents of every file in your project using ripgrep. This
+  is like running grep across your entire codebase, but interactive and
+  instant. Results update as you type.
+
+  TRY IT NOW:
+  > Press Space then fg
+  > Type "def " (with the space) -- you'll see every function definition
+  > Narrow it further: type "def process" to find specific functions
+  > Press Enter on a result to jump directly to that line
+
+  BUFFERS (Space+fb)
+  ------------------
+  Lists all currently open buffers. When you have many files open, this is
+  the fastest way to switch between them.
+
+  TRY IT NOW:
+  > Open several files (use Space+ff to open 3-4 different files)
+  > Press Space then fb
+  > Type part of a filename to filter
+  > Press Enter to switch to that buffer
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Inside Telescope
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  When a Telescope picker opens, you start in INSERT mode in the prompt
+  line. Here is how to control the interface:
+
+  IN INSERT MODE (default when picker opens):
+  -------------------------------------------
+  Type           Filter/search results
+  Ctrl-n / Down  Move to next result
+  Ctrl-p / Up    Move to previous result
+  Enter          Open selected file in current window
+  Ctrl-x         Open in horizontal split (above/below)
+  Ctrl-v         Open in vertical split (side by side)
+  Ctrl-t         Open in a new tab
+  Esc or kj      Switch to Normal mode inside the picker
+
+  IN NORMAL MODE (after pressing Esc or kj):
+  -------------------------------------------
+  j / k          Navigate results up/down
+  Enter          Open selected file
+  q or Esc       Close Telescope
+  gg / G         Jump to top/bottom of results
+
+  TRY IT NOW:
+  > Press Space+ff to open the file finder
+  > Type "test" to filter for test files
+  > Press Ctrl-n and Ctrl-p to move through results
+  > Press Ctrl-v to open a result in a vertical split
+  > Close the split with :q
+  > Open Space+ff again, press Esc to enter Normal mode
+  > Use j and k to browse, then press q to close
+
+  OPENING IN SPLITS is extremely useful when you want to compare two files
+  side by side, or keep a reference open while editing another file.
+
+  TRY IT NOW:
+  > Press Space+ff, find "config.py", press Ctrl-v (vertical split)
+  > Press Space+ff again, find "models.py", press Ctrl-x (horizontal split)
+  > You now have three panes open -- navigate with Ctrl-w then h/j/k/l
+  > Close extra panes: :only (keeps current pane, closes others)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Live Grep Patterns
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Live grep (Space+fg) uses ripgrep under the hood, which means you can
+  use regex patterns and filtering options for precise searches.
+
+  BASIC REGEX IN LIVE GREP:
+
+  Pattern          What it matches
+  -------          ---------------
+  class \w+        Any class definition
+  def __\w+__      Dunder methods (__init__, __str__, etc.)
+  import .+from    "import X from" style imports
+  TODO|FIXME       Any TODO or FIXME comment
+  raise \w+Error   Exception raising statements
+
+  TRY IT NOW:
+  > Press Space+fg
+  > Type: class \w+
+  > You should see all class definitions across the project
+  > Clear and try: TODO|FIXME
+  > Clear and try: import
+
+  FILTERING BY FILE TYPE:
+  -----------------------
+  You can append flags after a special separator to filter results. In
+  Telescope's live_grep, you can type your search pattern and then use
+  Telescope's built-in glob filtering.
+
+  You can also run a pre-filtered live grep from the command line:
+
+    :Telescope live_grep glob_pattern=*.py
+
+  This restricts the search to only Python files.
+
+  TRY IT NOW:
+  > Run  :Telescope live_grep glob_pattern=*.py
+  > Type "def " -- only results from .py files appear
+  > Press Esc then q to close
+
+  SEARCHING FOR EXACT STRINGS:
+  ----------------------------
+  If you want to search for a literal string that contains regex special
+  characters (like parentheses or dots), wrap it or escape the characters:
+
+  > In live_grep, type:   self\.process
+  > This finds "self.process" without the dot matching any character
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: Advanced Telescope
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Beyond file finding and grepping, Telescope can search through Neovim's
+  own internals. These pickers are accessed via the :Telescope command.
+
+  HELP TAGS -- :Telescope help_tags
+  ----------------------------------
+  Search through all of Neovim's help documentation. Type a topic and
+  instantly find the relevant help page.
+
+  TRY IT NOW:
+  > Type  :Telescope help_tags
+  > Search for "pattern" or "substitute"
+  > Press Enter to open the help page
+  > Press :q to close the help window
+
+  KEYMAPS -- :Telescope keymaps
+  ------------------------------
+  Find any keybinding in your config. Useful when you forget a mapping
+  or want to discover what is available.
+
+  TRY IT NOW:
+  > Type  :Telescope keymaps
+  > Search for "lsp" to find your LSP-related mappings
+  > Search for "telescope" to see all Telescope bindings
+  > Press Esc then q to close
+
+  COMMANDS -- :Telescope commands
+  --------------------------------
+  Search through all available Ex commands (both built-in and plugin).
+
+  TRY IT NOW:
+  > Type  :Telescope commands
+  > Search for "Trouble" to find Trouble-related commands
+  > Search for "Telescope" to see all Telescope sub-commands
+
+  SENDING TO QUICKFIX LIST:
+  -------------------------
+  This is one of Telescope's most powerful features. You can send search
+  results to the quickfix list and then iterate through them.
+
+  Method 1: Send ALL results
+  > Open a picker (e.g., Space+fg, search for "def ")
+  > Press Ctrl-q -- ALL visible results go to the quickfix list
+  > Use :cnext / :cprev to jump through results
+  > Use :copen to see the full quickfix list
+
+  Method 2: Select specific results
+  > Open a picker (e.g., Space+fg, search for "class ")
+  > Press Tab on individual results to select/deselect them
+  > Selected items get a marker indicator
+  > Press Ctrl-q to send only the selected items to quickfix
+
+  TRY IT NOW:
+  > Press Space+fg
+  > Type "import" to find all import statements
+  > Press Tab on 3-4 results you're interested in
+  > Press Ctrl-q to send them to quickfix
+  > Type :copen to see your quickfix list
+  > Press Enter on any line to jump to that location
+  > Use :cnext and :cprev to cycle through them
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: Navigate Sample Project                       Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Use Telescope pickers to navigate the sample project efficiently.
+
+  INSTRUCTIONS:
+  1. Press Space+ff and open practice_files/sample_project/data_pipeline.py
+  2. Press Space+ff and open practice_files/sample_project/config.py
+  3. Press Space+ff and open practice_files/sample_project/models.py
+  4. Use Space+fb to switch to config.py (type "conf" to filter)
+  5. Use Space+fr to go back to data_pipeline.py
+  6. Use Space+fg to search for "class " and see all class definitions
+  7. Open the test file by pressing Space+ff and typing "test"
+
+  SUCCESS CRITERIA:
+  - You opened all files without typing a full path
+  - You switched between buffers using Space+fb
+  - You jumped to a file via Space+fr
+  - You found class definitions using Space+fg
+
+  HINT: If Telescope feels slow on first launch, that's fzf-native
+  compiling. Subsequent opens will be instant.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Search and Replace Workflow                   Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Use live_grep to find all occurrences of a function name, send
+  results to quickfix, and then make edits across multiple files.
+
+  SCENARIO: You need to find every place that calls "process" in the
+  sample project and review each call site.
+
+  INSTRUCTIONS:
+  1. Press Space+fg (live grep)
+  2. Type: process
+  3. Review the results -- you'll see matches across multiple files
+  4. Press Ctrl-q to send ALL results to the quickfix list
+  5. Type :copen to open the quickfix window
+  6. Press Enter on the first result to jump there
+  7. Use :cnext to move to the next occurrence
+  8. Use :cprev to go back
+  9. At each location, review the context around the match
+
+  BONUS -- Selective quickfix:
+  1. Press Space+fg again, type "process"
+  2. Use Tab to select only results from data_pipeline.py
+  3. Press Ctrl-q to create a filtered quickfix list
+  4. Now :cnext/:cprev only cycles through the selected files
+
+  ADVANCED BONUS -- Search and replace via quickfix:
+  After building your quickfix list, you can run:
+    :cdo s/old_name/new_name/gc
+  This runs a substitution on every file in the quickfix list.
+  The 'c' flag asks for confirmation at each match.
+
+  HINT: The quickfix list persists until you replace it. You can always
+  reopen it with :copen.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Advanced Telescope Navigation                 Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Complete a multi-step investigation using only Telescope pickers
+  to trace code paths through the sample project.
+
+  SCENARIO: You've been asked to understand how the data pipeline works
+  from end to end. Use Telescope to investigate without manually browsing.
+
+  INVESTIGATION STEPS:
+
+  Step 1 -- Find the entry point
+  > Use Space+fg and search for "if __name__"
+  > This reveals the main entry point of the project
+  > Open that file
+
+  Step 2 -- Trace function calls
+  > Use Space+fg and search for the function called in __main__
+  > Open each result to understand the call chain
+
+  Step 3 -- Find configuration
+  > Use Space+fg and search for "config" or "settings"
+  > Explore how the pipeline is configured
+
+  Step 4 -- Find the tests
+  > Use Space+ff and type "test"
+  > Open the test file
+  > Use Space+fg to search for "def test_" to see all test functions
+
+  Step 5 -- Build a reference quickfix list
+  > Use Space+fg to search for the main class name
+  > Select results from at least 3 different files using Tab
+  > Send to quickfix with Ctrl-q
+  > Use :cnext to cycle through all references
+
+  Step 6 -- Explore available commands
+  > Run :Telescope keymaps and search for "leader"
+  > Identify 3 keymaps you haven't tried yet from your config
+  > Try each one
+
+  SUCCESS CRITERIA:
+  - You traced the code path from entry point to core logic
+  - You found configuration and test files
+  - You built a multi-file quickfix list
+  - You discovered new keymaps via :Telescope keymaps
+
+  HINT: Keep a mental (or physical) note of the call chain as you trace
+  it. The pattern is usually: main -> pipeline -> process -> utils.
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  CORE PICKERS:
+  Space+ff    Find files (fuzzy, respects .gitignore)
+  Space+fr    Recent/old files (sorted by recency)
+  Space+fg    Live grep (search file contents with ripgrep)
+  Space+fb    Open buffers (switch between loaded files)
+
+  INSIDE TELESCOPE:
+  Type        Filter results (insert mode)
+  Ctrl-n/p    Navigate up/down
+  Enter       Open file
+  Ctrl-x      Open in horizontal split
+  Ctrl-v      Open in vertical split
+  Ctrl-t      Open in new tab
+  Esc/kj      Switch to normal mode, then j/k to navigate
+
+  QUICKFIX WORKFLOW:
+  Ctrl-q      Send all results to quickfix
+  Tab         Select/deselect individual results
+  :copen      Open the quickfix list
+  :cnext      Jump to next quickfix entry
+  :cprev      Jump to previous quickfix entry
+  :cdo cmd    Run a command on every quickfix entry
+
+  EXTRA PICKERS:
+  :Telescope help_tags     Search Neovim help
+  :Telescope keymaps       Find keybindings
+  :Telescope commands      Search Ex commands
+
+  In Lesson 13, you will learn how to use LSP features -- go to
+  definition, references, diagnostics, and refactoring -- to navigate
+  and modify code with language-aware intelligence.
+
+==============================================================================

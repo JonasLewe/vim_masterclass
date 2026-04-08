@@ -1,0 +1,599 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 09: Buffers, Windows & Tabs
+==============================================================================
+
+  Welcome to Lesson 09! Understanding how Neovim organizes files, views,
+  and workspaces is essential for productive editing. This lesson covers
+  the three layers of Neovim's workspace model: buffers, windows, and
+  tabs. Mastering these concepts lets you work with multiple files as
+  fluidly as any modern IDE.
+
+  What you will learn:
+    - Buffers: files loaded in memory and how to manage them
+    - Windows: split views displaying buffers, using your keybindings
+    - Tabs: workspace containers holding window layouts
+    - Workflow patterns for real development scenarios
+    - Hands-on challenges for multi-file editing workflows
+
+  Prerequisites: Lessons 01-08 completed.
+
+  YOUR CONFIG REMINDER:
+    Splits:     Space+sv (vertical), Space+sh (horizontal)
+                Space+se (equalize), Space+sx (close split)
+    Navigate:   Ctrl-h/j/k/l (move between splits)
+    Resize:     Ctrl-Left/Right/Up/Down (resize by 3)
+    Tabs:       Space+to (new), Space+tx (close)
+                Space+tn (next), Space+tp (previous)
+    Telescope:  Space+ff (files), Space+fb (buffers), Space+fr (recent)
+    Explorer:   Space+e (netrw sidebar), Space+dd (netrw in file dir)
+    Terminal:   Space+tt
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Buffers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  A BUFFER is a file loaded into memory. When you open a file, Neovim
+  creates a buffer for it. The buffer persists even when it is not visible
+  in any window. Think of buffers as open files in the background.
+
+  LISTING BUFFERS:
+    :ls               List all open buffers
+    :buffers          Same as :ls
+    Space+fb          Open Telescope buffer picker (your config)
+
+  The :ls output looks like this:
+    1  %a  "main.py"          line 15
+    2   h  "utils.py"         line 1
+    3  #   "config.yaml"      line 8
+
+  Flags:
+    %   Current buffer (shown in active window)
+    #   Alternate buffer (previous buffer; switch with Ctrl-^)
+    a   Active (loaded and displayed in a window)
+    h   Hidden (loaded but not displayed in any window)
+    +   Modified (unsaved changes)
+
+  SWITCHING BUFFERS:
+    :bn               Next buffer
+    :bp               Previous buffer
+    :b3               Jump to buffer number 3
+    :b main           Jump to buffer matching "main" (partial name works)
+    Ctrl-^            Toggle between current and alternate buffer (#)
+    Space+fb          Telescope buffer picker (search by name, fuzzy match)
+
+  CREATING AND DELETING:
+    :e filename       Open a file into a new buffer (or switch to it)
+    :enew             Create a new empty buffer
+    :bd               Close (delete) the current buffer
+    :bd 3             Close buffer number 3
+    :bd main.py       Close buffer by name
+    :%bd              Close ALL buffers (careful!)
+    :bd! filename     Force close without saving
+
+  TRY IT NOW:
+  > 1. Open this file in Neovim (if not already open)
+  > 2. Type :e /tmp/test_buffer.py and press Enter (creates a new buffer)
+  > 3. Type i and write: print("hello from buffer") then kj
+  > 4. Type :ls to see both buffers listed
+  > 5. Type :bp to go back to this lesson file
+  > 6. Type :ls again -- notice the + flag on the test file (modified)
+  > 7. Type Ctrl-^ to toggle back to the test file
+  > 8. Type :bd! to close it without saving
+  > 9. Type :ls to confirm only this file remains
+
+  TIP: Space+fb (Telescope buffer picker) is the fastest way to switch
+  between buffers in your config. It supports fuzzy matching, so typing
+  "main" will find "src/main.py" instantly.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Windows (Your Config)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  A WINDOW is a viewport into a buffer. You can have multiple windows
+  showing different buffers -- or even the same buffer at different
+  scroll positions. Windows are arranged in splits.
+
+  CREATING SPLITS (your keybindings):
+    Space+sv          Vertical split (side by side)
+    Space+sh          Horizontal split (top and bottom)
+    :split file       Horizontal split opening a specific file
+    :vsplit file      Vertical split opening a specific file
+    :vnew             Vertical split with a new empty buffer
+
+  CLOSING SPLITS:
+    Space+sx          Close the current split
+    :only             Close ALL other splits (keep only current one)
+    :q                Close current window (closes Neovim if last window)
+
+  NAVIGATING BETWEEN SPLITS (your keybindings):
+    Ctrl-h            Move to the LEFT split
+    Ctrl-j            Move to the split BELOW
+    Ctrl-k            Move to the split ABOVE
+    Ctrl-l            Move to the RIGHT split
+
+  RESIZING SPLITS (your keybindings):
+    Ctrl-Left         Decrease width by 3
+    Ctrl-Right        Increase width by 3
+    Ctrl-Up           Increase height by 3
+    Ctrl-Down         Decrease height by 3
+    Space+se          Equalize all split sizes
+
+  SWAPPING AND MOVING WINDOWS:
+    Ctrl-w r          Rotate windows forward
+    Ctrl-w R          Rotate windows backward
+    Ctrl-w x          Exchange current window with the next one
+    Ctrl-w H          Move current window to far LEFT (full height)
+    Ctrl-w J          Move current window to the BOTTOM (full width)
+    Ctrl-w K          Move current window to the TOP (full width)
+    Ctrl-w L          Move current window to far RIGHT (full height)
+
+  TRY IT NOW:
+  > 1. Press Space+sv to create a vertical split
+  > 2. In the new split, type :e /tmp/split_test.py and Enter
+  > 3. Type i and write some Python code, then kj
+  > 4. Press Ctrl-h to move back to this lesson
+  > 5. Press Space+sh to add a horizontal split below
+  > 6. You now have 3 windows. Press Ctrl-j, Ctrl-k, Ctrl-l to navigate
+  > 7. Press Ctrl-Right a few times to make the current split wider
+  > 8. Press Space+se to equalize all splits
+  > 9. Press Space+sx to close the current split
+  > 10. Type :only to close all splits except the current one
+
+  TIP: When you close a window (split), the buffer remains open. Use :ls
+  to see it is still available. The buffer is only removed with :bd.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Tabs (Your Config)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  A TAB PAGE is a container that holds a window layout. Each tab can have
+  its own arrangement of splits. Tabs appear as a row at the top of the
+  Neovim screen.
+
+  The hierarchy is:
+    Tab Page  -->  contains one or more Windows  -->  each displays a Buffer
+
+  Think of tabs as WORKSPACES or CONTEXTS, not as individual files.
+  For example:
+    Tab 1: "Feature work"   -- main.py and utils.py side by side
+    Tab 2: "Tests"          -- test file with terminal below
+    Tab 3: "Config"         -- docker-compose.yaml and .env
+
+  CREATING AND CLOSING TABS (your keybindings):
+    Space+to          Open a new tab
+    Space+tx          Close the current tab
+    :tabedit file     Open a file in a new tab
+    :tabclose         Close the current tab (same as Space+tx)
+    :tabonly          Close all other tabs
+
+  NAVIGATING TABS (your keybindings):
+    Space+tn          Go to the NEXT tab
+    Space+tp          Go to the PREVIOUS tab
+    :tabn 3           Go to tab number 3
+    gt                Next tab (built-in, same as Space+tn)
+    gT                Previous tab (built-in, same as Space+tp)
+    1gt               Go to tab 1, 2gt to tab 2, etc.
+
+  MOVING TABS:
+    :tabmove 0        Move current tab to the beginning
+    :tabmove $        Move current tab to the end
+    :tabmove +1       Move current tab one position right
+    :tabmove -1       Move current tab one position left
+
+  TRY IT NOW:
+  > 1. Press Space+to to open a new tab (you will see a tab bar appear)
+  > 2. Type :e /tmp/tab_test.py and press Enter
+  > 3. Press Space+to to open a third tab
+  > 4. Press Space+tp twice to go back to the first tab (this lesson)
+  > 5. Press Space+tn to go forward one tab
+  > 6. Press Space+tx to close the current tab
+  > 7. Press Space+tp to return to this lesson
+  > 8. Type :tabonly to close all other tabs
+
+  IMPORTANT: Closing a tab does NOT close the buffers in it. Those buffers
+  remain accessible via :ls, :b name, or Space+fb.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: Workflow Patterns
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  There is no single "correct" way to use buffers, windows, and tabs.
+  Here are three common patterns:
+
+  PATTERN A: Buffer-Centric (Minimalist)
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  Use one window. Switch between files using buffers.
+
+    Space+ff          Find and open any file (Telescope)
+    Space+fb          Switch between open buffers (Telescope)
+    Ctrl-^            Toggle between last two files
+    :bd               Close buffers you are done with
+
+  Best for: Focused editing of one file at a time. Low visual clutter.
+  Clean and fast. Many experienced Vim users prefer this pattern.
+
+  PATTERN B: Window-Centric (Split View)
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  Use splits to view multiple files simultaneously.
+
+    Space+sv          Open a vertical split for side-by-side comparison
+    Space+sh          Open a horizontal split for stacked views
+    Ctrl-h/j/k/l     Navigate between splits
+    Space+se          Equalize when things get lopsided
+    :only             Reset to a single window when done
+
+  Best for: Comparing files, editing code alongside tests, referencing
+  documentation while writing code. Ideal for wide monitors.
+
+  PATTERN C: Tab-Centric (Workspace Organization)
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  Use tabs to separate different contexts or tasks.
+
+    Tab 1: Main feature code (with splits as needed)
+    Tab 2: Test files
+    Tab 3: Configuration files
+    Tab 4: Terminal + logs
+
+    Space+to          New tab for a new context
+    Space+tn/tp       Switch contexts
+    Space+tx          Close a context when done
+
+  Best for: Working on multiple related tasks, keeping contexts separate,
+  pair programming where you want to quickly show different things.
+
+  COMBINING PATTERNS:
+  Most developers use a combination. A typical workflow:
+
+    1. Open your main file
+    2. Space+sv to split, open the test file alongside
+    3. Space+to for a new tab, open config files there
+    4. Space+tn/tp to switch between "code" tab and "config" tab
+    5. Within each tab, use Ctrl-h/j/k/l to move between splits
+    6. Use Space+fb to quickly jump to any buffer from anywhere
+
+  TRY IT NOW:
+  > Set up a mini workspace:
+  > 1. Press Space+to to create a new tab
+  > 2. In the new tab, type :e /tmp/app.py and press Enter
+  > 3. Press Space+sv to create a vertical split
+  > 4. In the new split, type :e /tmp/test_app.py and press Enter
+  > 5. Press Ctrl-h to go to app.py, type i, write:
+  >      def add(a, b):
+  >          return a + b
+  >    then kj
+  > 6. Press Ctrl-l to go to test_app.py, type i, write:
+  >      def test_add():
+  >          assert add(2, 3) == 5
+  >    then kj
+  > 7. Press Space+tp to go back to this lesson tab
+  > 8. Press Space+tn to go back to your code tab
+  > 9. Type :tabonly then :only to clean up
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: Multi-File Edit                               Difficulty: *
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Open three Python files, make edits to each one, and practice
+  switching between them using buffers.
+
+  STEPS:
+  --- challenge instructions ---
+  1. Create and open three files:
+     :e /tmp/models.py
+     :e /tmp/views.py
+     :e /tmp/urls.py
+
+  2. In /tmp/models.py, enter this code:
+     class Article:
+         def __init__(self, title, content, author):
+             self.title = title
+             self.content = content
+             self.author = author
+
+  3. Switch to views.py using :b views (partial name match) and enter:
+     def article_list(request):
+         articles = Article.objects.all()
+         return render(request, "list.html", {"articles": articles})
+
+  4. Use Ctrl-^ to toggle back to models.py
+     (confirm you see the Article class)
+
+  5. Switch to urls.py using Space+fb (Telescope buffer picker),
+     type "url" to filter, and enter:
+     urlpatterns = [
+         path("articles/", article_list, name="article-list"),
+     ]
+
+  6. List all buffers with :ls
+     You should see 4 buffers: this lesson + 3 new files
+
+  7. Close the three temp files:
+     :bd models.py
+     :bd views.py
+     :bd urls.py
+  --- end challenge instructions ---
+
+  ---
+
+  VERIFY: After step 6, :ls should show something like:
+  --- expected result ---
+    1  %a  "09-buffers-windows-tabs.txt"    line XX
+    2   h  "/tmp/models.py"                 line XX  (+)
+    3   h  "/tmp/views.py"                  line XX  (+)
+    4   h  "/tmp/urls.py"                   line XX  (+)
+  --- end expected result ---
+
+  ---
+
+  HINT: Remember that :b only needs enough characters to uniquely match
+  the buffer name. :b mod matches models.py if no other buffer starts
+  with "mod".
+
+  KEY TAKEAWAY: You never need to close a file to open another one.
+  Buffers stay in memory and switching is instant.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Side-by-Side Compare                          Difficulty: **
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Open two versions of a config file in a vertical split, compare
+  them visually, and synchronize changes from one to the other.
+
+  STEPS:
+  --- challenge instructions ---
+  1. Create the first file:
+     :e /tmp/config_v1.yaml
+
+  2. Enter this content (the "old" config):
+     database:
+       host: localhost
+       port: 5432
+       name: myapp_dev
+       pool_size: 5
+
+     cache:
+       backend: redis
+       host: localhost
+       port: 6379
+
+     logging:
+       level: DEBUG
+       format: simple
+
+  3. Save with :w
+
+  4. Create a vertical split with the second file:
+     Space+sv
+     :e /tmp/config_v2.yaml
+
+  5. Enter this content (the "new" config with changes):
+     database:
+       host: db.production.internal
+       port: 5432
+       name: myapp_prod
+       pool_size: 20
+       ssl: true
+
+     cache:
+       backend: redis
+       host: cache.production.internal
+       port: 6379
+       password: "${REDIS_PASSWORD}"
+
+     logging:
+       level: WARNING
+       format: json
+       output: /var/log/myapp.log
+
+  6. Save with :w
+
+  7. Now compare the two files:
+     - Press Ctrl-h to go to config_v1.yaml (left split)
+     - Scroll through both files to spot differences
+     - Use Ctrl-l and Ctrl-h to jump back and forth
+
+  8. Synchronize a change:
+     - In config_v1.yaml, find "pool_size: 5"
+     - Change it to "pool_size: 20" (use ciw on the 5, type 20, kj)
+     - Press Ctrl-l to go to config_v2.yaml to verify they match
+
+  9. Equalize the splits: Space+se
+  10. Close the split: Space+sx
+  --- end challenge instructions ---
+
+  ---
+
+  VERIFY: Both files should have pool_size: 20 after step 8.
+
+  ---
+
+  HINT: For a built-in diff view, you can use :diffthis in each window.
+  After running :diffthis in both windows, Neovim highlights differences
+  in color. Use ]c and [c to jump between changes. Use :diffoff to stop.
+
+  BONUS COMMANDS FOR DIFF MODE:
+    :diffthis         Activate diff mode for the current window
+    :diffoff          Deactivate diff mode
+    ]c                Jump to next change
+    [c                Jump to previous change
+    do                Diff obtain (pull change from other window)
+    dp                Diff put (push change to other window)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Full Workspace Setup                          Difficulty: ***
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Set up a complete development workspace with code in the main
+  window, tests in a side split, and a terminal at the bottom. This
+  simulates a realistic development session.
+
+  STEPS:
+  --- challenge instructions ---
+  1. Create the main code file:
+     :e /tmp/calculator.py
+
+  2. Enter this code:
+     class Calculator:
+         def __init__(self):
+             self.history = []
+
+         def add(self, a: float, b: float) -> float:
+             result = a + b
+             self.history.append(f"{a} + {b} = {result}")
+             return result
+
+         def subtract(self, a: float, b: float) -> float:
+             result = a - b
+             self.history.append(f"{a} - {b} = {result}")
+             return result
+
+         def multiply(self, a: float, b: float) -> float:
+             result = a * b
+             self.history.append(f"{a} * {b} = {result}")
+             return result
+
+         def get_history(self) -> list:
+             return self.history.copy()
+
+  3. Save: :w
+
+  4. Open a vertical split with the test file:
+     Space+sv
+     :e /tmp/test_calculator.py
+
+  5. Enter the test code:
+     import pytest
+     from calculator import Calculator
+
+     @pytest.fixture
+     def calc():
+         return Calculator()
+
+     def test_add(calc):
+         assert calc.add(2, 3) == 5
+         assert calc.add(-1, 1) == 0
+
+     def test_subtract(calc):
+         assert calc.subtract(10, 3) == 7
+         assert calc.subtract(0, 5) == -5
+
+     def test_multiply(calc):
+         assert calc.multiply(3, 4) == 12
+         assert calc.multiply(-2, 3) == -6
+
+     def test_history(calc):
+         calc.add(1, 2)
+         calc.subtract(5, 3)
+         history = calc.get_history()
+         assert len(history) == 2
+         assert "1 + 2 = 3" in history[0]
+
+  6. Save: :w
+
+  7. Now open a terminal in a horizontal split at the bottom:
+     Press Ctrl-h to go back to the calculator.py window
+     Space+sh to create a horizontal split below
+     Space+tt to open a terminal
+     (OR type :terminal directly in the bottom split)
+
+  8. In the terminal, you could run tests:
+     Type: cd /tmp && python -m pytest test_calculator.py -v
+     (Press i first to enter terminal insert mode if needed)
+     Press Ctrl-k or Ctrl-l to navigate out of the terminal
+     (Use Ctrl-\ Ctrl-n to exit terminal mode back to normal mode)
+
+  9. Your workspace should now look like this:
+
+     +---------------------------+---------------------------+
+     |                           |                           |
+     |   calculator.py           |   test_calculator.py      |
+     |   (main code)             |   (test file)             |
+     |                           |                           |
+     |                           |                           |
+     +---------------------------+---------------------------+
+     |                                                       |
+     |   :terminal (for running tests)                       |
+     |                                                       |
+     +-------------------------------------------------------+
+
+  10. Practice navigating the workspace:
+      - Ctrl-l  to go to test file
+      - Ctrl-j  to go to terminal
+      - Ctrl-k  to go up to a code file
+      - Ctrl-h  to go to the left code file
+
+  11. Resize the terminal (make it smaller):
+      - Navigate to the terminal split
+      - Press Ctrl-Up a few times to increase the code area
+
+  12. Add a new method in calculator.py:
+      - Ctrl-h or Ctrl-k to navigate to calculator.py
+      - Go to the end of the class and add:
+
+          def divide(self, a: float, b: float) -> float:
+              if b == 0:
+                  raise ValueError("Cannot divide by zero")
+              result = a / b
+              self.history.append(f"{a} / {b} = {result}")
+              return result
+
+  13. Add a test in test_calculator.py:
+      - Ctrl-l to navigate to the test file
+      - Go to the end and add:
+
+      def test_divide(calc):
+          assert calc.divide(10, 2) == 5.0
+          with pytest.raises(ValueError):
+              calc.divide(1, 0)
+
+  14. Run the tests again in the terminal:
+      - Ctrl-j to go to terminal
+      - Press i for insert mode, Up arrow for last command, Enter
+
+  15. When done, clean up:
+      - Press Ctrl-\ Ctrl-n to exit terminal mode
+      - Type :only to close all splits except current
+      - Type :tabonly to ensure only one tab (if any extras)
+      - Type :%bd to close all buffers
+  --- end challenge instructions ---
+
+  ---
+
+  VERIFY: At step 9, you should have three visible windows in the layout
+  shown in the diagram. All navigation with Ctrl-h/j/k/l should work
+  smoothly between the three panes.
+
+  ---
+
+  HINT: If the terminal split is too large, navigate to it and use
+  Ctrl-Up to shrink it (or navigate to a code window and use Ctrl-Down).
+  Your config resizes by 3 columns/rows per keypress.
+
+  KEY INSIGHT: This workspace pattern -- code, tests, and terminal -- is
+  one of the most common development setups. With your keybindings, you
+  can navigate it entirely without touching the mouse. Once you build
+  the muscle memory for Ctrl-h/j/k/l navigation, switching between
+  panes becomes instant.
+
+  BONUS: To save and restore this layout, you can use :mksession /tmp/dev.vim
+  to save the session, and nvim -S /tmp/dev.vim to restore it later.
+  This preserves your window layout, open buffers, and cursor positions.
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  1. BUFFERS:  Files in memory. :ls to list, :b name to switch, :bd to close
+  2. WINDOWS:  Views into buffers. Space+sv/sh to split, Ctrl-h/j/k/l to move
+  3. TABS:     Workspace containers. Space+to/tx/tn/tp to manage
+  4. TELESCOPE: Space+fb is the fastest buffer switcher in your config
+  5. CTRL-^:   Toggle between the last two buffers (extremely useful)
+  6. HIERARCHY: Tabs contain Windows, Windows display Buffers
+  7. CLOSING:  Closing a window does NOT close the buffer inside it
+  8. WORKFLOW: Choose buffer-centric, window-centric, or tab-centric
+               based on the task -- or combine all three
+  9. SESSION:  :mksession saves your layout, nvim -S restores it
+
+  NEXT LESSON: Lesson 10 - Advanced Navigation
+
+==============================================================================

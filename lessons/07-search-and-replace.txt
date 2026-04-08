@@ -1,0 +1,460 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 07: Search & Replace
+==============================================================================
+
+  Welcome to Lesson 07! Searching and replacing text is one of the most
+  powerful and frequently used capabilities in Neovim. Whether you are
+  renaming variables, extracting log lines, or refactoring imports, the
+  tools in this lesson will save you enormous amounts of time.
+
+  What you will learn:
+    - Basic search with /, ?, n, N, *, and #
+    - The substitute command (:s) with flags
+    - The global command (:g) for pattern-based line operations
+    - Regex fundamentals and very magic mode
+    - Hands-on challenges with realistic Python code
+
+  Prerequisites: Lessons 01-06 completed. You should be comfortable with
+  normal mode, visual mode, and command-line mode.
+
+  YOUR CONFIG REMINDER:
+    - smartcase is ON (lowercase = case-insensitive, uppercase = sensitive)
+    - Space+nh clears search highlighting
+    - grepprg=rg (ripgrep is your external grep engine)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Basic Search
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Neovim has two search directions:
+
+    /pattern    Search FORWARD from cursor
+    ?pattern    Search BACKWARD from cursor
+
+  After pressing / or ?, type your search term and press Enter.
+
+  Navigation after a search:
+    n           Jump to NEXT match (same direction)
+    N           Jump to PREVIOUS match (opposite direction)
+    *           Search forward for the word under the cursor
+    #           Search backward for the word under the cursor
+
+  SMARTCASE (your config has this enabled):
+    /config     Matches "config", "Config", "CONFIG" (all lowercase = insensitive)
+    /Config     Matches only "Config" (uppercase letter = case-sensitive)
+    /\Cconfig   Forces case-sensitive even with all lowercase
+
+  TRY IT NOW:
+  > 1. Open this file in Neovim:  nvim 07-search-and-replace.txt
+  > 2. Type /tutorial and press Enter - notice it matches "TUTORIAL" too
+  > 3. Press n to jump to the next match, N to go back
+  > 4. Type /TUTORIAL and press Enter - now only uppercase matches
+  > 5. Move your cursor over the word "pattern" below and press *
+  > 6. Press n a few times to cycle through all occurrences
+  > 7. Press Space+nh to clear the yellow search highlighting
+
+  Practice words: pattern pattern Pattern PATTERN pattern
+
+  TIP: When you search with / and type a few characters, matches highlight
+  immediately (incremental search). Press Escape to cancel without jumping.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Substitute Command (:s/old/new/)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  The substitute command is Neovim's find-and-replace. Its general form:
+
+    :[range]s/old/new/[flags]
+
+  RANGES:
+    :s/old/new/         Current line only
+    :5,10s/old/new/     Lines 5 through 10
+    :%s/old/new/        Entire file (% means all lines)
+    :'<,'>s/old/new/    Visual selection (auto-filled when you press :)
+
+  FLAGS:
+    g   Replace ALL occurrences on each line (not just the first)
+    c   Confirm each replacement (y/n/a/q/l)
+    i   Case-insensitive (overrides smartcase)
+    I   Case-sensitive
+    e   Suppress "pattern not found" errors
+    n   Count matches without replacing (dry run)
+
+  COMMON COMBINATIONS:
+    :%s/old/new/g       Replace all in file
+    :%s/old/new/gc      Replace all in file, confirm each
+    :%s/old/new/gi      Replace all, case-insensitive
+    :%s/old/new/gn      Count matches only (no changes made)
+
+  TRY IT NOW:
+  > 1. Place your cursor somewhere in the block below
+  > 2. Type  :.,+4s/foo/bar/g  and press Enter (current line + 4 lines)
+  > 3. Undo with u, then try  :.,+4s/foo/bar/gc  to confirm each one
+
+  --- practice block (edit freely) ---
+  foo = get_foo_value()
+  foo_list = [foo, foo, foo]
+  print(foo)
+  FOO_CONSTANT = 42
+  process_foo(foo)
+  --- end practice block ---
+
+  TIP: Use a different delimiter when your pattern contains slashes:
+    :%s#/usr/local/bin#/opt/bin#g
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Global Command (:g/pattern/command)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  The global command executes a command on every line matching a pattern.
+  This is extraordinarily powerful for batch operations.
+
+    :g/pattern/command      Act on lines MATCHING pattern
+    :v/pattern/command      Act on lines NOT matching pattern (inverse)
+
+  COMMON USES:
+
+  Delete matching lines:
+    :g/DEBUG/d              Delete all lines containing "DEBUG"
+    :g/^$/d                 Delete all blank lines
+    :g/^\s*#/d              Delete all comment lines (Python)
+
+  Delete non-matching lines (keep only matches):
+    :v/ERROR/d              Delete everything EXCEPT lines with "ERROR"
+    :v/logger\./d           Keep only logger calls
+
+  Append text to matching lines:
+    :g/def /normal A:       Append ":" to every line containing "def "
+
+  Move matching lines:
+    :g/TODO/move $          Collect all TODO lines at end of file
+
+  Execute normal mode commands:
+    :g/class /normal O      Add blank line above every class definition
+
+  Copy matching lines to a register:
+    qaq                     Clear register a
+    :g/import/yank A        Yank all import lines into register a (append)
+    "ap                     Paste collected imports
+
+  TRY IT NOW with this Python log output:
+  > 1. Visually select the block below (V on first line, j to last)
+  > 2. Type :  (it becomes :'<,'>)
+  > 3. Add  g/INFO/d  and press Enter to delete all INFO lines
+
+  --- practice block (edit freely) ---
+  2024-01-15 10:00:01 INFO  Starting application
+  2024-01-15 10:00:02 DEBUG Connecting to database
+  2024-01-15 10:00:03 ERROR Connection refused: port 5432
+  2024-01-15 10:00:04 INFO  Retrying connection
+  2024-01-15 10:00:05 WARN  Slow query detected: 3.2s
+  2024-01-15 10:00:06 ERROR Timeout waiting for response
+  2024-01-15 10:00:07 INFO  Shutting down gracefully
+  --- end practice block ---
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: Regex Basics
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Neovim uses its own regex dialect. Key atoms:
+
+    .       Any single character
+    \w      Word character [a-zA-Z0-9_]
+    \d      Digit [0-9]
+    \s      Whitespace (space, tab)
+    \W \D \S  Opposites of the above
+    ^       Start of line
+    $       End of line
+    *       Zero or more of preceding atom
+    \+      One or more of preceding atom
+    \?      Zero or one of preceding atom (optional)
+    \|      Alternation (OR)
+    \(\)    Grouping and capture
+    \1 \2   Backreference to captured group
+
+  VERY MAGIC MODE (\v):
+  Normally you must escape +, ?, |, (, ). With \v, everything is "magic"
+  and you can write regex more naturally:
+
+    Without \v:   :%s/\(foo\)\|bar/\1baz/g
+    With \v:      :%s/\v(foo)|bar/\1baz/g
+
+  EXAMPLES:
+
+  Swap two words:
+    :%s/\v(\w+), (\w+)/\2, \1/g
+
+  Add quotes around bare words after "=":
+    :%s/\v\= (\w+)/= "\1"/g
+
+  Match Python function definitions:
+    /\vdef \w+\(.*\):
+
+  Convert "key = value" to "key: value" (YAML style):
+    :%s/\v^(\s*)(\w+) \= (.+)/\1\2: \3/g
+
+  TRY IT NOW:
+  > 1. On the block below, try  :%s/\v"(\w+)"/'\1'/g  to swap double
+  >    quotes for single quotes (only on simple words)
+  > 2. Undo with u
+
+  --- practice block (edit freely) ---
+  name = "alice"
+  role = "admin"
+  status = "active"
+  greeting = "Hello, World!"
+  --- end practice block ---
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: Refactor Imports                              Difficulty: *
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Convert "from module import name" to "import module.name" format.
+
+  BEFORE:
+  --- challenge code ---
+  from os import path
+  from sys import argv
+  from json import dumps
+  from json import loads
+  from collections import OrderedDict
+  from datetime import datetime
+  --- end challenge code ---
+
+  ---
+
+  AFTER:
+  --- expected result ---
+  import os.path
+  import sys.argv
+  import json.dumps
+  import json.loads
+  import collections.OrderedDict
+  import datetime.datetime
+  --- end expected result ---
+
+  ---
+
+  HINT: You need a substitute command that captures the module and the name.
+
+  OPTIMAL:
+    Select the 6 lines visually, then:
+    :'<,'>s/from \(\w\+\) import \(\w\+\)/import \1.\2/
+
+    Or with very magic mode:
+    :'<,'>s/\vfrom (\w+) import (\w+)/import \1.\2/
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Rename Variable Across File                   Difficulty: **
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Rename the variable "usr_data" to "user_profile" everywhere in this
+  function, confirming each replacement to avoid false matches.
+
+  BEFORE:
+  --- challenge code ---
+  def process_account(usr_data):
+      """Process the user account from usr_data dictionary."""
+      if not usr_data:
+          raise ValueError("Empty usr_data provided")
+
+      name = usr_data["name"]
+      email = usr_data["email"]
+      age = usr_data.get("age", 0)
+
+      validated_usr_data = validate(usr_data)
+      transformed = transform_account(validated_usr_data)
+
+      logger.info(f"Processed usr_data for {name}")
+      return transformed
+  --- end challenge code ---
+
+  ---
+
+  AFTER:
+  --- expected result ---
+  def process_account(user_profile):
+      """Process the user account from user_profile dictionary."""
+      if not user_profile:
+          raise ValueError("Empty user_profile provided")
+
+      name = user_profile["name"]
+      email = user_profile["email"]
+      age = user_profile.get("age", 0)
+
+      validated_user_profile = validate(user_profile)
+      transformed = transform_account(validated_user_profile)
+
+      logger.info(f"Processed user_profile for {name}")
+      return transformed
+  --- end expected result ---
+
+  ---
+
+  HINT: Use the c (confirm) flag so you can review each replacement. You
+  may also want to match partial occurrences inside longer variable names
+  like "validated_usr_data".
+
+  OPTIMAL:
+    Select the function block visually, then:
+    :'<,'>s/usr_data/user_profile/gc
+
+    At each prompt: y (yes), n (no), a (all remaining), q (quit)
+
+  NOTE: For serious refactoring, your LSP keybinding Space+rn (rename)
+  is more reliable because it understands code semantics. But :s with /gc
+  is invaluable when LSP is not available or for non-code text.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Extract Log Lines                             Difficulty: **
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Use :g (or :v) to delete all lines that are NOT logger calls,
+  leaving only the lines containing "logger." in this function.
+
+  BEFORE:
+  --- challenge code ---
+  def sync_inventory(warehouse_id, products):
+      logger.info(f"Starting inventory sync for warehouse {warehouse_id}")
+      connection = get_db_connection()
+      cursor = connection.cursor()
+
+      updated_count = 0
+      skipped_count = 0
+
+      for product in products:
+          sku = product["sku"]
+          quantity = product["quantity"]
+
+          if quantity < 0:
+              logger.warning(f"Negative quantity for SKU {sku}, skipping")
+              skipped_count += 1
+              continue
+
+          try:
+              cursor.execute(
+                  "UPDATE inventory SET qty = %s WHERE sku = %s",
+                  (quantity, sku)
+              )
+              updated_count += 1
+          except DatabaseError as e:
+              logger.error(f"Failed to update SKU {sku}: {e}")
+              connection.rollback()
+              continue
+
+      connection.commit()
+      logger.info(f"Sync complete: {updated_count} updated, {skipped_count} skipped")
+      return {"updated": updated_count, "skipped": skipped_count}
+  --- end challenge code ---
+
+  ---
+
+  AFTER:
+  --- expected result ---
+      logger.info(f"Starting inventory sync for warehouse {warehouse_id}")
+              logger.warning(f"Negative quantity for SKU {sku}, skipping")
+              logger.error(f"Failed to update SKU {sku}: {e}")
+      logger.info(f"Sync complete: {updated_count} updated, {skipped_count} skipped")
+  --- end expected result ---
+
+  ---
+
+  HINT: The inverse global command :v deletes lines that do NOT match.
+
+  OPTIMAL:
+    Select the function block visually, then:
+    :'<,'>v/logger\./d
+
+    This reads as: "on every line NOT containing 'logger.', delete it."
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  8. CHALLENGE: Regex Substitution (snake_case to camelCase)  Difficulty: ***
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Convert snake_case function names to camelCase using regex with
+  capture groups. Only change the function names, not the bodies.
+
+  BEFORE:
+  --- challenge code ---
+  def get_user_name(user_id):
+      return db.query(user_id).name
+
+  def calculate_total_price(items, tax_rate):
+      subtotal = sum(item.price for item in items)
+      return subtotal * (1 + tax_rate)
+
+  def send_email_notification(recipient, subject, body):
+      mailer = get_mailer()
+      mailer.send(to=recipient, subject=subject, body=body)
+
+  def validate_input_data(raw_data, schema_version):
+      schema = load_schema(schema_version)
+      return schema.validate(raw_data)
+  --- end challenge code ---
+
+  ---
+
+  AFTER:
+  --- expected result ---
+  def getUserName(user_id):
+      return db.query(user_id).name
+
+  def calculateTotalPrice(items, tax_rate):
+      subtotal = sum(item.price for item in items)
+      return subtotal * (1 + tax_rate)
+
+  def sendEmailNotification(recipient, subject, body):
+      mailer = get_mailer()
+      mailer.send(to=recipient, subject=subject, body=body)
+
+  def validateInputData(raw_data, schema_version):
+      schema = load_schema(schema_version)
+      return schema.validate(raw_data)
+  --- end challenge code ---
+
+  ---
+
+  HINT: You need to match an underscore followed by a lowercase letter
+  in function names, capture the letter, and replace with its uppercase
+  version using \u (uppercase next character). This requires multiple
+  passes since each function name may have multiple underscores.
+
+  OPTIMAL (multi-step approach):
+    Step 1: Restrict to "def " lines and replace _ + letter:
+      :g/^def /s/_\(\l\)/\u\1/g
+
+    Breakdown:
+      :g/^def /      Only act on lines starting with "def "
+      s/             Start substitution on those lines
+      _\(\l\)        Match underscore followed by a lowercase letter, capture it
+      /\u\1/g        Replace with uppercase version of the capture, globally
+
+    \l matches a lowercase letter. \u before \1 uppercases the next character.
+
+    Step 2: If function names still have underscores, repeat the command
+    or run it enough times. For the examples above, one pass suffices
+    for each underscore segment.
+
+    ALTERNATIVE (manual with very magic):
+      Select the def lines, then:
+      :'<,'>s/\v_([a-z])/\u\1/g
+
+  BONUS: Think about why we restricted to "def " lines. The function
+  parameters (like tax_rate, raw_data) should stay in snake_case since
+  that is Python convention for variables.
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  1. SEARCH:   / forward, ? backward, n/N cycle, * and # for word under cursor
+  2. SMARTCASE: All lowercase = insensitive; any uppercase = sensitive
+  3. CLEAR:    Space+nh removes search highlighting
+  4. SUBSTITUTE: :%s/old/new/g for whole file; add c to confirm each
+  5. GLOBAL:   :g/pattern/d deletes matching; :v/pattern/d keeps only matching
+  6. REGEX:    Use \v (very magic) to write cleaner patterns
+  7. GROUPS:   \(\) or \v() to capture; \1 \2 to reference; \u to uppercase
+
+  NEXT LESSON: Lesson 08 - Macros & Automation
+
+==============================================================================

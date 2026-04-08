@@ -1,0 +1,420 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 14: Treesitter & Code Navigation
+==============================================================================
+
+  Welcome to Lesson 14! Treesitter is a parsing library that builds a
+  concrete syntax tree of your code in real time. Unlike traditional regex-
+  based syntax highlighting, Treesitter actually understands the structure
+  of your code -- it knows the difference between a function name, a
+  parameter, a type annotation, and a decorator.
+
+  In this lesson you will learn:
+  - How Treesitter improves highlighting and indentation
+  - How to explore the syntax tree with :InspectTree
+  - How to use the Aerial sidebar for symbol navigation
+  - How to use code folding to manage complex files
+
+  PREREQUISITES:
+  - Treesitter configured with auto_install=true
+  - Parsers installed: python, lua, yaml, json, bash, markdown, and more
+  - Aerial plugin with treesitter + lsp backends
+  - Practice files at: practice_files/sample_project/
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Syntax-Aware Highlighting
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Traditional syntax highlighting uses regular expressions to guess what
+  each piece of text represents. Treesitter parses the actual language
+  grammar, giving it perfect understanding of your code's structure.
+
+  WHAT TREESITTER HIGHLIGHTS DIFFERENTLY IN PYTHON:
+
+  Element              Regex-based         Treesitter
+  --------             -----------         ----------
+  Function name        Generic keyword     Distinct "function" highlight
+  Parameters           Same as variables   Distinct "parameter" highlight
+  Decorators           String match        Distinct "decorator" highlight
+  Type hints           Not highlighted     Distinct "type" highlight
+  f-string parts       Partial support     Full expression highlighting
+  Docstrings           Plain string        Distinct "docstring" highlight
+  Built-in functions   Keyword list        Semantically identified
+
+  TRY IT NOW -- Compare highlighting:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Look at a function definition -- notice how these are different colors:
+  >   - The "def" keyword
+  >   - The function name
+  >   - The parameter names
+  >   - The type annotations (: str, -> int)
+  >   - The default values
+  >   - The docstring
+  > Each of these is a distinct Treesitter node with its own highlight
+
+  TRY IT NOW -- Verify Treesitter is active:
+  > Type  :TSInstallInfo
+  > This shows which parsers are installed
+  > Python should show as [installed]
+
+  You can also check which highlight groups are applied to any character:
+
+  TRY IT NOW:
+  > Place your cursor on a function name
+  > Type  :Inspect
+  > This shows the Treesitter highlight group for that character
+  > Move to a parameter and run :Inspect again -- different group
+  > Move to a string and run :Inspect again -- different group
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Treesitter Indentation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Treesitter provides smart indentation that understands Python's syntax
+  tree. When you create a new line, Treesitter knows exactly how much to
+  indent based on the current syntax context -- not just the previous line.
+
+  HOW TREESITTER INDENTATION WORKS:
+  - After a colon (function def, if, for, class): indents one level
+  - After closing a block: dedents back to the correct level
+  - Continuation lines: properly aligned with the opening
+  - Nested structures: tracks multiple indent levels precisely
+
+  THE = OPERATOR -- Re-indent with Treesitter:
+  You can use the = operator to re-indent code using Treesitter's
+  understanding of the syntax tree.
+
+  =ap      Re-indent the current paragraph
+  ==       Re-indent the current line
+  =G       Re-indent from cursor to end of file
+  gg=G     Re-indent the entire file
+  V5j=     Select 5 lines visually, then re-indent
+
+  TRY IT NOW:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Find a function with several lines
+  > Deliberately mess up the indentation:
+  >   - Go to the first line inside a function
+  >   - Press << to shift it left (breaking the indentation)
+  >   - Press << on a few more lines to make a mess
+  > Now fix it:
+  >   - Go back to the function's "def" line
+  >   - Type =ap to re-indent the paragraph
+  >   - Everything snaps back to correct Python indentation
+
+  TRY IT NOW -- Re-indent entire file:
+  > Make a mess of indentation on several scattered lines
+  > Press gg to go to the top of the file
+  > Press =G to re-indent everything from top to bottom
+  > The entire file is now correctly indented
+
+  WHY THIS MATTERS:
+  When you paste code from another source, or after a refactor changes
+  nesting levels, you can instantly fix indentation with = instead of
+  manually adjusting spaces on each line.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Aerial Symbol Sidebar
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Aerial is a code outline plugin that shows a sidebar with all symbols
+  in the current file -- classes, functions, methods, variables -- in a
+  tree structure. It uses Treesitter (primary) and LSP (fallback) to
+  identify symbols.
+
+  OPENING AERIAL (Space+cs):
+  > Press Space then cs to toggle the Aerial sidebar
+  > A narrow panel appears on one side showing the file's structure
+
+  WHAT AERIAL SHOWS:
+  For a Python file, you will see:
+  - Top-level functions with their names
+  - Classes with their methods nested inside
+  - Decorators attached to their functions
+  - The hierarchy matches the actual code structure
+
+  NAVIGATING IN AERIAL:
+  j / k          Move up/down in the symbol list
+  Enter          Jump to that symbol in the main editor
+  o              Jump to the symbol but keep cursor in Aerial
+  p              Peek at the symbol (preview without jumping)
+  q              Close the Aerial sidebar
+  Space+cs       Toggle the sidebar open/closed
+
+  TRY IT NOW:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Press Space+cs to open Aerial
+  > Use j and k to browse the symbol list
+  > Notice how classes show their methods as children
+  > Press Enter on a function -- your cursor jumps to it in the editor
+  > Press Space+cs to close Aerial
+
+  TRY IT NOW -- Jump between symbols rapidly:
+  > Open Aerial with Space+cs
+  > Press Enter on the first function -- you jump there
+  > Press Space+cs to reopen Aerial
+  > Press Enter on the last function -- you jump there
+  > This is much faster than scrolling through a long file
+
+  AERIAL WITH MULTIPLE FILE TYPES:
+  Aerial works with any language that has a Treesitter parser installed.
+  Try opening a Lua, JSON, YAML, or Bash file to see its structure too.
+
+  TRY IT NOW:
+  > Open  :e practice_files/sample_project/config.py
+  > Press Space+cs -- see how configuration is structured
+  > Navigate to different sections quickly with Enter
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: Code Folding
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Code folding lets you collapse sections of code to hide their contents,
+  making it easier to see the overall structure of a file. With Treesitter,
+  folds are based on the actual syntax tree, so they perfectly match
+  language constructs.
+
+  BASIC FOLD COMMANDS:
+
+  zc     Close fold under cursor (collapse the current block)
+  zo     Open fold under cursor (expand it)
+  za     Toggle fold (close if open, open if closed)
+  zM     Close ALL folds in the file (maximum fold)
+  zR     Open ALL folds in the file (reduce all folds)
+  zC     Close folds recursively (including nested folds)
+  zO     Open folds recursively
+
+  TRY IT NOW -- Fold a function:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Move your cursor to a "def" line (a function definition)
+  > Press zc -- the function body collapses into a single line
+  > The fold line shows the first line and how many lines are hidden
+  > Press zo -- the function expands again
+  > Press za -- toggles the fold (try it multiple times)
+
+  TRY IT NOW -- Fold everything:
+  > Press zM -- every function, class, and block collapses
+  > Now you see ONLY the top-level structure: imports, class names,
+  >   function names -- like a table of contents
+  > Press zR -- everything opens back up
+
+  TRY IT NOW -- Selective folding:
+  > Press zM to collapse everything
+  > Navigate to the function you want to work on (j/k on fold lines)
+  > Press zo to open just that one function
+  > Now you can see your function with all others collapsed
+  > This is the "fold and focus" technique -- essential for large files
+
+  FOLD + AERIAL COMBO:
+  Use Aerial (Space+cs) to see the file structure, jump to a function
+  with Enter, then use zM followed by zo to focus on just that function
+  with all surrounding code collapsed.
+
+  FOLDS AND VISUAL MODE:
+  You can fold a specific selection:
+  > Enter visual mode with V
+  > Select several lines
+  > Press zf to create a manual fold over that selection
+  > Press zo to open it, zc to close it
+
+  TRY IT NOW:
+  > Select 10 lines with V then 9j
+  > Press zf to create a fold
+  > Press zc to close it
+  > Press zo to open it
+  > Press zd to delete the manual fold
+
+  NOTE ON FOLD METHODS:
+  Your Neovim may use Treesitter-based folds, expression-based folds,
+  or indent-based folds depending on your config. The commands (zc, zo,
+  zM, etc.) work the same regardless. To check your fold method:
+  > Type  :set foldmethod?
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: Navigate Complex Module                       Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Use Aerial to explore and jump between functions in a large file.
+
+  INSTRUCTIONS:
+  1. Open  :e practice_files/sample_project/data_pipeline.py
+  2. Press Space+cs to open the Aerial sidebar
+  3. Count how many functions and classes are in the file
+  4. Navigate to the LAST function using Aerial (j/k then Enter)
+  5. Navigate to the FIRST function using Aerial
+  6. Find a class and navigate to its third method (if it has one)
+  7. Close Aerial with q or Space+cs
+
+  THEN REPEAT WITHOUT AERIAL:
+  8. Use ]] to jump to the next function definition
+  9. Use [[ to jump to the previous function definition
+  10. Compare the speed of Aerial vs [[ and ]]
+
+  SUCCESS CRITERIA:
+  - You opened Aerial and identified the file structure
+  - You jumped to at least 3 different symbols using Aerial
+  - You navigated between functions with [[ and ]]
+  - You can explain when Aerial is more useful than [[/]]
+
+  HINT: Aerial is best for large files where you need to see the overall
+  structure. [[ and ]] are best for quick sequential movement.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Fold and Focus                                Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Use folds to collapse everything except the function you are
+  working on, simulating a "focus mode" for complex files.
+
+  INSTRUCTIONS:
+
+  Part 1 -- Create a top-level overview:
+  1. Open  :e practice_files/sample_project/data_pipeline.py
+  2. Press zM to close all folds
+  3. Read the collapsed view -- you now see the file's skeleton
+  4. Count the number of top-level definitions visible
+  5. This is your "table of contents" view
+
+  Part 2 -- Focus on one function:
+  6. Navigate to a function you want to examine (use j/k on fold lines)
+  7. Press zo to open just that function
+  8. Read and understand the function while all context is hidden
+  9. When done, press zc to collapse it again
+
+  Part 3 -- Focus on a class and one method:
+  10. Navigate to a class definition
+  11. Press zo to open the class (reveals method signatures)
+  12. Navigate to one specific method inside the class
+  13. Press zo again to open just that method
+  14. Now you see: collapsed imports, collapsed functions, the open class
+      with one open method, and collapsed everything else
+
+  Part 4 -- Restore:
+  15. Press zR to open all folds
+  16. Verify everything is back to normal
+
+  SUCCESS CRITERIA:
+  - You created a "table of contents" view with zM
+  - You opened a single function while others stayed folded
+  - You opened a class with one method expanded
+  - You restored full view with zR
+
+  HINT: If folds are not working, check :set foldmethod? and ensure
+  it is set to "expr" (for Treesitter-based folding) or "indent" (for
+  Python's indentation-based folding). You can set it with:
+  :set foldmethod=indent
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Treesitter Exploration                        Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Use :InspectTree to understand how Treesitter sees your code,
+  and combine this knowledge with text objects and motions.
+
+  INSTRUCTIONS:
+
+  Part 1 -- Explore the syntax tree:
+  1. Open  :e practice_files/sample_project/data_pipeline.py
+  2. Type  :InspectTree
+  3. A split opens showing the Treesitter syntax tree
+  4. Move your cursor in the CODE window (not the tree window)
+  5. Watch how the tree highlights the corresponding node
+  6. Place cursor on different elements and observe:
+     - A function name: what node type is it? (identifier)
+     - A function's "def" keyword: (keyword)
+     - A string literal: (string)
+     - A function call: (call)
+     - An if statement: (if_statement)
+     - A class definition: (class_definition)
+
+  Part 2 -- Understand node hierarchy:
+  7. In the tree view, notice the nesting:
+     module
+       function_definition
+         name: identifier
+         parameters: parameters
+           identifier (each param)
+         body: block
+           expression_statement
+             ...
+  8. This hierarchy is what powers Treesitter highlighting, folding,
+     and indentation
+
+  Part 3 -- Connect nodes to editing:
+  9. Close :InspectTree (q in the tree window)
+  10. Now try these editing operations that benefit from Treesitter:
+      - Place cursor inside a function body
+      - Type =ap to re-indent the paragraph (uses Treesitter)
+      - Place cursor on a function def line
+      - Type zc to fold it (Treesitter knows the function boundary)
+
+  Part 4 -- Use :Inspect for highlight groups:
+  11. Place cursor on a decorated function (@decorator above def)
+  12. Type :Inspect on the decorator symbol
+  13. Move to the function name, type :Inspect again
+  14. Move to a parameter, type :Inspect again
+  15. Notice each has a different Treesitter highlight capture name
+
+  Part 5 -- Combine Aerial and Treesitter:
+  16. Open Aerial with Space+cs
+  17. Note that Aerial uses Treesitter as its primary backend
+  18. The symbols shown in Aerial correspond to Treesitter nodes
+  19. Jump to a function, then open :InspectTree
+  20. Find that function in the tree and see its full node structure
+
+  SUCCESS CRITERIA:
+  - You opened :InspectTree and identified node types for at least
+    5 different code elements
+  - You understand the hierarchy: module -> class -> function -> body
+  - You used :Inspect to see highlight groups for different elements
+  - You connected Treesitter knowledge to practical editing (= and z)
+
+  HINT: The :InspectTree view updates in real time as you move your
+  cursor. Keep it open in a split and move around the code to see how
+  every character maps to a node in the syntax tree.
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  TREESITTER HIGHLIGHTING:
+  - Semantic highlighting: distinguishes functions, parameters, types,
+    decorators, docstrings, and more
+  - :Inspect shows the highlight group for any character
+  - :InspectTree shows the full syntax tree
+  - :TSInstallInfo shows installed parsers
+
+  TREESITTER INDENTATION:
+  =ap        Re-indent current paragraph
+  ==         Re-indent current line
+  gg=G       Re-indent entire file
+  V{motion}= Re-indent selected lines
+
+  AERIAL SYMBOL SIDEBAR:
+  Space+cs   Toggle Aerial sidebar
+  j / k      Navigate symbols in sidebar
+  Enter      Jump to symbol in editor
+  o          Jump but keep focus in Aerial
+  p          Peek at symbol (preview)
+  q          Close sidebar
+
+  CODE FOLDING:
+  zc         Close fold under cursor
+  zo         Open fold under cursor
+  za         Toggle fold
+  zM         Close ALL folds (table of contents view)
+  zR         Open ALL folds (full view)
+  zC / zO    Close/open folds recursively
+  zf         Create manual fold (in visual mode)
+  zd         Delete manual fold
+
+  POWER TECHNIQUES:
+  - "Fold and Focus": zM then zo on your target function
+  - "Aerial Jump": Space+cs -> Enter to jump to any symbol
+  - "Re-indent Paste": paste code, then =ap to fix indentation
+  - ":InspectTree" for understanding how Treesitter sees your code
+
+  In Lesson 15, you will learn about completion and snippets -- using
+  nvim-cmp for intelligent code completion and LuaSnip for expanding
+  code templates with tab-stop navigation.
+
+==============================================================================

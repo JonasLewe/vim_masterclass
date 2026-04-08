@@ -1,0 +1,277 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 05: Registers & Clipboard
+==============================================================================
+
+  Every yank/delete in Neovim goes to a register. Understanding
+  registers lets you juggle multiple pieces of text effortlessly.
+  Your config has clipboard=unnamedplus (auto system clipboard sync).
+
+==============================================================================
+  SECTION 1: Understanding Registers
+==============================================================================
+
+  ""      Unnamed (default) — holds last yank or delete. p reads this.
+  "0      Last YANK specifically — survives subsequent deletes.
+  "1-"9   Delete history ("1 = newest delete, shifts down to "9).
+  "a-"z   Named registers — you control these explicitly.
+
+  KEY INSIGHT: Yank something, then delete something else? Your yank
+  is still in "0. Paste it with "0p. View all: :reg
+
+  ............................................................................
+  TRY IT NOW: 1) yy on Line A.  2) dd on Line B.  3) :reg to inspect.
+  Notice "0 has the yank, "1 has the delete. 4) "0p to paste the yank.
+
+    Line A: This is the yanked line
+    Line B: This is the deleted line
+    Line C: This line stays
+  ............................................................................
+
+==============================================================================
+  SECTION 2: System Clipboard Integration
+==============================================================================
+
+  YOUR CONFIG: clipboard=unnamedplus links "" to system clipboard "+".
+
+  y copies to system clipboard. p pastes from it. d sends deletes
+  there too. Copy in Neovim, paste in browser — no extra keys needed.
+
+  Explicit access: "+y and "+p (useful in SSH or others' configs).
+  X11 selection (middle-click): "* register — separate from "+.
+
+  ............................................................................
+  TRY IT NOW: yy on the URL below, Alt-Tab to browser, Ctrl-V to
+  paste. Copy text in browser, return to Neovim, p to paste.
+
+    https://neovim.io/doc/user/provider.html#clipboard
+  ............................................................................
+
+==============================================================================
+  SECTION 3: The Black Hole Register
+==============================================================================
+
+  PROBLEM: Yank text, delete target, paste — but paste has the delete.
+  SOLUTION: "_ (black hole register) discards text. "_d, "_dd, "_c.
+
+  YOUR CONFIG: x is mapped to "_x — deleting chars never touches
+  your clipboard.
+
+  YANK-THEN-REPLACE WORKFLOWS:
+  1) yank, move, "_d target, p — yank preserved via black hole
+  2) yank, move, delete normally, "0p — yank preserved via "0
+
+  ............................................................................
+  TRY IT NOW: yiw on "correct" (Line 1). Move to "wrong" (Line 2).
+  "_diw to delete without register impact. P to paste "correct".
+
+    Line 1: The correct value is here
+    Line 2: Replace wrong with the right word
+  ............................................................................
+
+==============================================================================
+  SECTION 4: Named Registers & Appending
+==============================================================================
+
+  "ayy — yank line into register a.  "ap — paste from register a.
+  "Ayy — APPEND line to register a (capital = append, not replace).
+
+  ............................................................................
+  TRY IT NOW: Collect all TODO lines into register t.
+
+  1) First TODO line: "tyy.  2) Second: "Tyy.  3) Third: "Tyy.
+  4) Move to bottom blank line, "tp to paste all three.
+  5) :reg t to verify.
+
+    def setup():
+        config = load_config()
+        # TODO: Add validation for config values
+        db = connect_database(config)
+        cache = init_cache()
+        # TODO: Implement cache warming on startup
+        scheduler = start_scheduler()
+        # TODO: Add graceful shutdown handler
+        return App(config, db, cache, scheduler)
+
+  (paste collected TODOs here)
+  ............................................................................
+
+==============================================================================
+  SECTION 5: Special Registers
+==============================================================================
+
+  ". ... Last inserted text    "% ... Current filename
+  "# ... Alternate file        ": ... Last ex command
+  "/ ... Last search pattern   "= ... Expression register
+
+  INSERT MODE PASTE: Ctrl-R {register} pastes inline.
+    Ctrl-R 0 (last yank), Ctrl-R a (register a), Ctrl-R % (filename),
+    Ctrl-R = then expression Enter (evaluate math, etc.)
+
+  ............................................................................
+  TRY IT NOW: Run :echo "hello", then ":p to paste the command.
+  In insert mode: Ctrl-R % inserts filename. Ctrl-R = then 2+2 Enter
+  inserts "4". :reg shows everything.
+  ............................................................................
+
+==============================================================================
+  CHALLENGE 1: Multi-Paste Workflow                           Difficulty: *
+==============================================================================
+
+  GOAL: Replace "requests" on line 3 with "httpx" from line 1.
+
+  ---- BEFORE ----
+# Library: httpx
+# Fast async HTTP client
+import requests
+from pathlib import Path
+
+def fetch_data(url):
+    response = requests.get(url)
+    return response.json()
+  ---- END BEFORE ----
+
+  ---- AFTER ----
+# Library: httpx
+# Fast async HTTP client
+import httpx
+from pathlib import Path
+
+def fetch_data(url):
+    response = requests.get(url)
+    return response.json()
+  ---- END AFTER ----
+
+  HINT: yiw on "httpx", move to "requests", viwp (visual select
+  word, paste over). Or: ciw then Ctrl-R 0 then kj.
+
+  OPTIMAL: yiw + navigate + viwp (4 actions + movement)
+
+==============================================================================
+  CHALLENGE 2: Swap Two Code Blocks                           Difficulty: **
+==============================================================================
+
+  GOAL: Swap validate() and transform() — transform first.
+
+  ---- BEFORE ----
+class DataPipeline:
+    def validate(self, data):
+        if not isinstance(data, dict):
+            raise TypeError("Expected dict")
+        if "id" not in data:
+            raise ValueError("Missing id field")
+        return True
+
+    def transform(self, data):
+        result = {}
+        result["identifier"] = data["id"]
+        result["timestamp"] = datetime.now().isoformat()
+        result["payload"] = json.dumps(data)
+        return result
+
+    def run(self, raw_data):
+        self.validate(raw_data)
+        return self.transform(raw_data)
+  ---- END BEFORE ----
+
+  ---- AFTER ----
+class DataPipeline:
+    def transform(self, data):
+        result = {}
+        result["identifier"] = data["id"]
+        result["timestamp"] = datetime.now().isoformat()
+        result["payload"] = json.dumps(data)
+        return result
+
+    def validate(self, data):
+        if not isinstance(data, dict):
+            raise TypeError("Expected dict")
+        if "id" not in data:
+            raise ValueError("Missing id field")
+        return True
+
+    def run(self, raw_data):
+        self.validate(raw_data)
+        return self.transform(raw_data)
+  ---- END AFTER ----
+
+  HINT: Named registers: V5j on validate, "ad. V5j on transform, "bd.
+  Then "bP, blank line, "aP. Simpler: V on validate block (7 lines
+  including blank), d, move past transform, p.
+
+  OPTIMAL: V 5j d  (cut validate)  move past transform  p
+
+==============================================================================
+  CHALLENGE 3: Accumulate Lines                               Difficulty: ***
+==============================================================================
+
+  GOAL: Collect all SQL query lines into a block at the bottom.
+
+  ---- BEFORE ----
+class UserRepository:
+    def find_by_id(self, user_id):
+        query = "SELECT * FROM users WHERE id = %s"
+        return self.db.execute(query, (user_id,))
+
+    def find_by_email(self, email):
+        query = "SELECT * FROM users WHERE email = %s"
+        return self.db.execute(query, (email,))
+
+    def find_active(self):
+        query = "SELECT * FROM users WHERE active = true ORDER BY name"
+        return self.db.execute(query)
+
+    def count_by_role(self, role):
+        query = "SELECT COUNT(*) FROM users WHERE role = %s"
+        return self.db.execute(query, (role,))
+
+    def find_recent(self, days=30):
+        query = "SELECT * FROM users WHERE created_at > NOW() - INTERVAL '%s days'"
+        return self.db.execute(query, (days,))
+
+# Collected queries:
+  ---- END BEFORE ----
+
+  ---- AFTER ----
+  (Same as before, plus after "# Collected queries:")
+        query = "SELECT * FROM users WHERE id = %s"
+        query = "SELECT * FROM users WHERE email = %s"
+        query = "SELECT * FROM users WHERE active = true ORDER BY name"
+        query = "SELECT COUNT(*) FROM users WHERE role = %s"
+        query = "SELECT * FROM users WHERE created_at > NOW() - INTERVAL '%s days'"
+  ---- END AFTER ----
+
+  HINT: First query line: "qyy. Each next: "Qyy (4 times). Navigate
+  to "# Collected queries:" line, "qp. Use /query + n to jump between.
+
+  OPTIMAL: "qyy + 4x "Qyy + navigate + "qp (6 register ops + nav)
+
+==============================================================================
+  QUICK REFERENCE: Registers
+==============================================================================
+
+  "" .... Unnamed default     "0 .... Last yank
+  "1-"9 . Delete history      "a-"z . Named (you control)
+  "A-"Z . Append to named     "_ .... Black hole (discard)
+  "+ .... System clipboard     "* .... X11 selection
+  "% .... Filename  ". .... Last insert  ": .... Last command
+  "/ .... Last search  "= .... Expression  "# .... Alternate file
+
+  :reg ........... Show all        "ayy .......... Yank to a
+  "Ayy ........... Append to a     "ap ........... Paste from a
+  "_dd ........... Delete to void  Ctrl-R a ...... Paste in insert
+
+  YOUR CONFIG: clipboard=unnamedplus (y/p = system clipboard),
+  x mapped to "_x (char delete never overwrites clipboard).
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  1. "0 holds last yank, "1-"9 hold delete history. Use :reg to see.
+  2. clipboard=unnamedplus: y/p auto-sync with system clipboard.
+  3. "_ (black hole): delete without overwriting registers. x does this.
+  4. "a-"z: 26 named slots. Capital "A-"Z appends instead of replacing.
+  5. Special registers + Ctrl-R in insert mode for inline pasting.
+
+  Next lesson: Marks, Jumps & Navigation (Lesson 06)
+==============================================================================

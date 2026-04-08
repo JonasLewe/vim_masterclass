@@ -1,0 +1,571 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 15: Completion & Snippets
+==============================================================================
+
+  Welcome to Lesson 15! Intelligent code completion is one of the most
+  significant productivity boosts a modern editor provides. Your Neovim
+  configuration uses nvim-cmp for completion, LuaSnip for snippet expansion,
+  and friendly-snippets for a library of pre-built code templates.
+
+  In this lesson you will learn:
+  - How nvim-cmp works and how to control the completion menu
+  - What completion sources are available and their priority
+  - How to use snippets to scaffold code structures rapidly
+  - Smart patterns for maximizing completion in your daily workflow
+
+  PREREQUISITES:
+  - nvim-cmp, LuaSnip, and friendly-snippets installed and configured
+  - pyright LSP server running (for Python completion)
+  - Practice files at: practice_files/sample_project/
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: nvim-cmp Basics
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  nvim-cmp provides an auto-completion menu that appears as you type.
+  Here are the key controls:
+
+  COMPLETION CONTROLS:
+
+  Tab          Select next item in the completion menu
+  Shift-Tab    Select previous item in the completion menu
+  Enter (CR)   Confirm the selected completion
+  Ctrl-Space   Manually trigger the completion menu
+  Ctrl-e       Dismiss/abort the completion menu
+  Ctrl-b       Scroll documentation popup backward (up)
+  Ctrl-f       Scroll documentation popup forward (down)
+
+  IMPORTANT BEHAVIOR:
+  - Completion often triggers automatically after typing a few characters
+  - Enter only confirms if you have explicitly selected an item
+  - If no item is selected, Enter just inserts a newline as normal
+  - Ctrl-Space forces the menu open even if it didn't auto-trigger
+
+  TRY IT NOW -- Basic completion:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Go to the end of the file
+  > Enter insert mode with o (new line below)
+  > Type: pri
+  > A completion menu should appear with "print" as an option
+  > Press Tab to highlight "print"
+  > Press Enter to confirm -- "print" is inserted
+  > Press Escape (or kj) to return to normal mode
+  > Undo with u
+
+  TRY IT NOW -- Manual trigger:
+  > Enter insert mode with o
+  > Type: x = 5
+  > Press Enter to go to the next line
+  > Press Ctrl-Space to manually trigger completion
+  > The menu shows available symbols (x and others in scope)
+  > Press Ctrl-e to dismiss the menu
+  > Press kj to return to normal mode, then u to undo
+
+  TRY IT NOW -- Scrolling documentation:
+  > Enter insert mode with o
+  > Type: os.path.
+  > (You may need "import os" at the top of the file)
+  > The completion menu shows os.path members
+  > Use Tab to navigate to a function like "join" or "exists"
+  > A documentation popup appears to the side
+  > Press Ctrl-f to scroll down in the documentation
+  > Press Ctrl-b to scroll back up
+  > Press Ctrl-e to dismiss, then kj and u to undo
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Completion Sources
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  nvim-cmp combines results from multiple sources. Each source provides
+  a different kind of completion. Your config uses these sources in
+  priority order:
+
+  SOURCE      ICON    WHAT IT PROVIDES
+  ------      ----    ----------------
+  LSP         varies  Function signatures, types, module members,
+                      docstrings. The most intelligent source.
+  LuaSnip     snip    Snippet templates (def, class, if, for, try...)
+  Buffer      buf     Words from the current buffer. Useful for
+                      variable names and strings you've already typed.
+  Path        path    File system paths. Triggers when you type "./"
+                      or "/" at the start of a string.
+
+  The priority means LSP results appear first, then snippets, then
+  buffer words, then paths. You can identify the source by the icon
+  or label shown next to each completion item.
+
+  TRY IT NOW -- Observe different sources:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Enter insert mode (o for new line)
+  > Type: self.
+  > If inside a class, LSP completions show class attributes and methods
+  > The icon/label indicates these come from the LSP source
+
+  > Clear the line (kj then dd), enter insert mode (o)
+  > Type a few characters of a variable name that exists in the file
+  > Buffer completions show words matching from the current file
+
+  > Clear the line, enter insert mode (o)
+  > Type: from pathlib import
+  > Press Ctrl-Space if the menu doesn't auto-trigger
+  > LSP provides module member completions
+
+  TRY IT NOW -- Path completion:
+  > Enter insert mode (o)
+  > Type: path = "./
+  > Path completion should trigger, showing files and directories
+  > Tab through the results to see the file system
+  > Press Ctrl-e to dismiss, kj and u to undo
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Snippet Workflow
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Snippets are code templates with placeholders that you fill in. The
+  friendly-snippets plugin provides hundreds of snippets for Python and
+  other languages. LuaSnip is the engine that expands and navigates them.
+
+  HOW SNIPPETS WORK:
+  1. Type a trigger word (e.g., "def", "class", "if")
+  2. The snippet appears in the completion menu (look for the snippet icon)
+  3. Select it with Tab, confirm with Enter
+  4. The snippet expands with placeholder text highlighted
+  5. Type to replace the first placeholder
+  6. Press Tab to jump to the next placeholder
+  7. Press Shift-Tab to jump back to the previous placeholder
+  8. After the last placeholder, Tab resumes normal behavior
+
+  COMMON PYTHON SNIPPETS (from friendly-snippets):
+
+  Trigger    Expands to
+  -------    ----------
+  def        Function definition with name, params, body placeholders
+  defs       Function definition with self parameter (method)
+  class      Class definition with name and body
+  classi     Class with __init__ method
+  if         If statement with condition and body
+  ife        If/else statement
+  for        For loop
+  forin      For-in loop with iterable
+  while      While loop
+  try        Try/except block
+  trye       Try/except/else block
+  tryf       Try/except/finally block
+  with       With (context manager) statement
+  lam        Lambda expression
+  lc         List comprehension
+  dc         Dictionary comprehension
+
+  TRY IT NOW -- Expand a function snippet:
+  > Open a Python file and go to the end
+  > Enter insert mode (o)
+  > Type: def
+  > The completion menu shows the "def" snippet
+  > Use Tab to highlight it (look for the snippet indicator)
+  > Press Enter to expand it
+  > You see a template like:  def name(params):
+  >   With "name" highlighted as the first placeholder
+  > Type: calculate_total
+  > Press Tab -- cursor jumps to the parameters placeholder
+  > Type: items: list, tax_rate: float = 0.1
+  > Press Tab -- cursor jumps to the body placeholder
+  > Type: return sum(items) * (1 + tax_rate)
+  > Press Tab one more time to exit the snippet
+  > Press kj to return to normal mode
+
+  TRY IT NOW -- Expand a class snippet:
+  > Enter insert mode (o), leave a blank line
+  > Type: classi
+  > Select the class-with-init snippet from the menu
+  > Press Enter to expand
+  > Fill in the class name placeholder: DataProcessor
+  > Tab to the __init__ parameters: self, input_path: str
+  > Tab to the body: self.input_path = input_path
+  > Tab to exit the snippet
+  > Press kj to return to normal mode
+
+  TRY IT NOW -- Try/except snippet:
+  > Enter insert mode (o)
+  > Type: tryf
+  > Select the try/except/finally snippet
+  > Press Enter to expand
+  > Fill in each placeholder with Tab to navigate between them
+  > Press kj when done
+
+  IMPORTANT: If you accidentally press Tab and jump past a placeholder,
+  press Shift-Tab to jump back to it.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: Smart Completion Patterns
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Once you are comfortable with the basics, these patterns will make you
+  significantly faster at writing Python code.
+
+  PATTERN 1: DOT COMPLETION
+  -------------------------
+  Type an object name followed by a dot, and LSP provides all available
+  attributes and methods.
+
+  TRY IT NOW:
+  > Enter insert mode in a Python file
+  > Type:  "hello world".
+  > Completion shows all string methods: upper, lower, split, strip...
+  > Type "up" to filter to "upper"
+  > Press Enter to confirm
+  > Result:  "hello world".upper
+
+  > Try another: type  [1, 2, 3].
+  > See all list methods: append, extend, pop, sort...
+
+  PATTERN 2: IMPORT COMPLETION
+  ----------------------------
+  LSP helps you write import statements by suggesting module names
+  and their members.
+
+  TRY IT NOW:
+  > Type:  from collections import
+  > Press Ctrl-Space if needed
+  > See all available imports: defaultdict, Counter, OrderedDict...
+  > Select one with Tab and confirm with Enter
+
+  > Type:  from pathlib import P
+  > Completion narrows to Path, PosixPath, PurePath, etc.
+
+  PATTERN 3: ARGUMENT COMPLETION
+  ------------------------------
+  When calling a function, LSP shows you the expected parameters.
+
+  TRY IT NOW:
+  > Type a function call:  print(
+  > Completion or signature help shows the parameters
+  > For more complex functions from your project, you see typed params
+
+  PATTERN 4: USING DOCUMENTATION IN COMPLETION
+  ---------------------------------------------
+  Many completion items include documentation. Use Ctrl-b and Ctrl-f
+  to scroll through the documentation popup that appears alongside the
+  completion menu.
+
+  TRY IT NOW:
+  > Type:  os.path.
+  > Tab to a function like "join"
+  > Read the documentation popup that appears
+  > Press Ctrl-f to scroll down if the docs are long
+  > Press Ctrl-b to scroll back up
+  > This lets you read full documentation without leaving the menu
+
+  PATTERN 5: CONFIRMING vs. DISMISSING
+  -------------------------------------
+  Understanding when to confirm and when to dismiss is key:
+
+  - See the right completion highlighted? Press Enter to confirm.
+  - Menu showing but you want to type freely? Press Ctrl-e to dismiss.
+  - Menu disappeared but you want it back? Press Ctrl-Space.
+  - Wrong item highlighted? Press Tab/Shift-Tab to change selection.
+
+  This becomes muscle memory: Ctrl-e to "get out of my way" and
+  Ctrl-Space to "help me out."
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: Write a Class with Completion                 Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Write a complete Python class using completion for as many
+  symbols as possible. Minimize manual typing.
+
+  INSTRUCTIONS:
+  1. Open  :e practice_files/sample_project/data_pipeline.py
+  2. Go to the end of the file (G)
+  3. Enter insert mode (o) and write the following class, using
+     completion for every function name, type, and method:
+
+  BEFORE (what you should type, using completion):
+  > Start by typing "class" and using the class snippet
+  > Use dot-completion for method calls
+  > Use import completion for any needed imports
+
+  TARGET CODE (write this using completion and snippets):
+
+  class DataValidator:
+      def __init__(self, rules: dict, strict: bool = True):
+          self.rules = rules
+          self.strict = strict
+          self.errors: list[str] = []
+
+      def validate(self, data: dict) -> bool:
+          self.errors.clear()
+          for key, rule in self.rules.items():
+              if key not in data:
+                  self.errors.append(f"Missing key: {key}")
+          return len(self.errors) == 0
+
+      def get_report(self) -> str:
+          if not self.errors:
+              return "Validation passed"
+          return "\n".join(self.errors)
+
+  HOW TO MAXIMIZE COMPLETION USAGE:
+  - Use the "classi" snippet to scaffold the class
+  - Type "self." to get attribute completion inside methods
+  - Type "self.errors." to get list method completion
+  - Type ".items" to get dict method completion via dot-completion
+  - Use the "def" snippet for each method
+
+  SUCCESS CRITERIA:
+  - You wrote the complete class
+  - You used the class/def snippets for scaffolding
+  - You used dot-completion for .append, .items, .clear, .join
+  - You used Tab to navigate snippet placeholders
+
+  HINT: You don't need to type every character. Let completion do the
+  work: type 2-3 characters, Tab to select, Enter to confirm.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Snippet-Driven Development                    Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Use snippets to scaffold an entire Python module as quickly as
+  possible, then fill in the logic.
+
+  INSTRUCTIONS:
+  Create a new file:  :e practice_files/sample_project/cache.py
+
+  Use snippets to build this module structure:
+
+  Step 1 -- Imports (type manually):
+  > from typing import Any, Optional
+  > from datetime import datetime, timedelta
+
+  Step 2 -- Use "class" snippet to create:
+  > class CacheEntry
+  > with __init__(self, key: str, value: Any, ttl: int = 300)
+
+  Step 3 -- Inside CacheEntry, use "defs" snippet to add:
+  > def is_expired(self) -> bool
+  > (logic: compare datetime.now() with self.created_at + timedelta)
+
+  Step 4 -- Use "class" snippet again to create:
+  > class SimpleCache
+  > with __init__(self, max_size: int = 100)
+
+  Step 5 -- Inside SimpleCache, use "defs" snippet for each method:
+  > def get(self, key: str) -> Optional[Any]
+  > def set(self, key: str, value: Any, ttl: int = 300) -> None
+  > def delete(self, key: str) -> bool
+  > def clear(self) -> None
+  > def size(self) -> int  (a @property -- type the decorator manually)
+
+  Step 6 -- Use "if" snippet inside get() for the cache miss check
+  Step 7 -- Use "tryf" snippet inside set() for error handling
+
+  TARGET STRUCTURE (fill in logic as you go):
+
+  class CacheEntry:
+      def __init__(self, key: str, value: Any, ttl: int = 300):
+          self.key = key
+          self.value = value
+          self.ttl = ttl
+          self.created_at = datetime.now()
+
+      def is_expired(self) -> bool:
+          return datetime.now() > self.created_at + timedelta(seconds=self.ttl)
+
+  class SimpleCache:
+      def __init__(self, max_size: int = 100):
+          self._store: dict[str, CacheEntry] = {}
+          self.max_size = max_size
+
+      def get(self, key: str) -> Optional[Any]:
+          if key not in self._store:
+              return None
+          entry = self._store[key]
+          if entry.is_expired():
+              del self._store[key]
+              return None
+          return entry.value
+
+      def set(self, key: str, value: Any, ttl: int = 300) -> None:
+          try:
+              if len(self._store) >= self.max_size:
+                  self._evict_oldest()
+              self._store[key] = CacheEntry(key, value, ttl)
+          finally:
+              pass
+
+      def delete(self, key: str) -> bool:
+          if key in self._store:
+              del self._store[key]
+              return True
+          return False
+
+      def clear(self) -> None:
+          self._store.clear()
+
+      @property
+      def size(self) -> int:
+          return len(self._store)
+
+  SUCCESS CRITERIA:
+  - You used at least 6 snippet expansions (class, def/defs, if, try)
+  - You navigated between snippet placeholders with Tab/Shift-Tab
+  - The final code runs without syntax errors
+  - You typed significantly less than the total character count
+
+  HINT: Count your snippet uses as you go. After each snippet expansion,
+  immediately fill in all placeholders before starting the next snippet.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Speed Coding                                  Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Write a complete, functional Python function using maximum
+  completion and snippets with minimal manual typing. Time yourself.
+
+  SETUP:
+  > Create a new file:  :e practice_files/sample_project/analytics.py
+  > Start a timer (or just be aware of your speed)
+
+  TASK: Write this function using every shortcut available to you:
+
+  from collections import Counter
+  from typing import Optional
+
+  def analyze_text(text: str, min_length: int = 3) -> dict:
+      """Analyze text and return statistics."""
+      words = text.lower().split()
+      filtered = [w for w in words if len(w) >= min_length]
+
+      word_counts = Counter(filtered)
+      total_words = len(filtered)
+      unique_words = len(word_counts)
+
+      if total_words == 0:
+          return {"error": "No words found after filtering"}
+
+      most_common = word_counts.most_common(5)
+      avg_length = sum(len(w) for w in filtered) / total_words
+
+      return {
+          "total_words": total_words,
+          "unique_words": unique_words,
+          "most_common": most_common,
+          "average_length": round(avg_length, 2),
+          "shortest": min(filtered, key=len),
+          "longest": max(filtered, key=len),
+      }
+
+  def format_report(stats: dict) -> str:
+      """Format analysis stats into a readable report."""
+      if "error" in stats:
+          return f"Error: {stats['error']}"
+
+      lines = [
+          f"Total words: {stats['total_words']}",
+          f"Unique words: {stats['unique_words']}",
+          f"Average length: {stats['average_length']}",
+          f"Shortest word: {stats['shortest']}",
+          f"Longest word: {stats['longest']}",
+      ]
+
+      for word, count in stats["most_common"]:
+          lines.append(f"  {word}: {count}")
+
+      return "\n".join(lines)
+
+  SPEED TECHNIQUES TO USE:
+  1. "def" snippet for both functions
+  2. Dot-completion: Counter., dict., list.
+  3. Import completion: from collections import ...
+  4. "if" snippet for conditionals
+  5. "for" snippet for the loop
+  6. "lc" snippet for the list comprehension (if available)
+  7. Buffer completion for repeated variable names (filtered, stats)
+  8. Ctrl-Space when completion doesn't auto-trigger
+
+  SCORING (check all that apply):
+  [ ] Used "def" snippet for function scaffolding
+  [ ] Used import completion for collections and typing
+  [ ] Used dot-completion for Counter and string methods
+  [ ] Used snippet for at least one if/for block
+  [ ] Used buffer completion for repeated variable names
+  [ ] Completed in under 5 minutes
+  [ ] Code runs without errors:  python3 analytics.py  (no output = OK)
+  [ ] Code produces correct output when called:
+      print(format_report(analyze_text("the quick brown fox jumps")))
+
+  BONUS CHALLENGES:
+  - Add type hints to every variable using LSP suggestions
+  - Write a third function that reads from a file and calls analyze_text
+  - Use the "tryf" snippet for file I/O error handling
+  - Add a  if __name__ == "__main__":  block to test your code
+
+  SUCCESS CRITERIA:
+  - Both functions are complete and syntactically correct
+  - You used at least 5 different completion/snippet techniques
+  - You can explain which parts were typed manually vs. completed
+  - If you timed yourself, note your time for future comparison
+
+  HINT: The fastest approach is to use snippets for structure (def, if,
+  for) and dot-completion for method calls. Let buffer completion handle
+  repeated variable names. Only type characters that are truly unique
+  (string literals, numbers, novel variable names).
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  COMPLETION CONTROLS:
+  Tab            Select next completion item
+  Shift-Tab      Select previous completion item
+  Enter          Confirm selected completion
+  Ctrl-Space     Manually trigger completion menu
+  Ctrl-e         Dismiss/abort completion menu
+  Ctrl-b         Scroll documentation popup up
+  Ctrl-f         Scroll documentation popup down
+
+  COMPLETION SOURCES (in priority order):
+  1. LSP         Intelligent, type-aware completions from pyright
+  2. LuaSnip     Snippet templates from friendly-snippets
+  3. Buffer      Words from the current file
+  4. Path        File system path completion
+
+  SNIPPET WORKFLOW:
+  1. Type trigger word (def, class, if, for, try...)
+  2. Select snippet from completion menu (Tab + Enter)
+  3. Type to fill the first placeholder
+  4. Tab to jump to next placeholder
+  5. Shift-Tab to jump back
+  6. Tab after last placeholder to exit snippet mode
+
+  SMART PATTERNS:
+  - Dot completion:    object.  -> shows attributes and methods
+  - Import completion: from X import  -> shows module members
+  - Argument help:     function(  -> shows parameter info
+  - Manual trigger:    Ctrl-Space when menu is not showing
+  - Quick dismiss:     Ctrl-e to dismiss and type freely
+
+  KEY PYTHON SNIPPETS:
+  def / defs     Function (with/without self)
+  class / classi Class (with/without __init__)
+  if / ife       If / if-else
+  for / forin    For loops
+  try / tryf     Try/except blocks
+  with           Context manager
+  lc / dc        List / dict comprehension
+
+  DAILY WORKFLOW:
+  1. Start typing -- completion appears automatically
+  2. Use snippets for new structures (def, class, if, for, try)
+  3. Use dot-completion for method calls
+  4. Use Ctrl-Space when you need help
+  5. Use Ctrl-e when completion is in the way
+  6. Use Ctrl-b/Ctrl-f to read docs without leaving the menu
+
+  Congratulations on completing Lessons 12-15! You now have a complete
+  understanding of Telescope navigation, LSP-powered code intelligence,
+  Treesitter syntax awareness, and intelligent completion with snippets.
+  These tools work together to make Neovim a powerful development
+  environment that rivals any modern IDE.
+
+==============================================================================

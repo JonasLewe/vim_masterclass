@@ -1,0 +1,467 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 08: Macros & Automation
+==============================================================================
+
+  Welcome to Lesson 08! Macros let you record a sequence of keystrokes and
+  replay them as many times as you need. They transform repetitive editing
+  tasks into a single command. Combined with ranges and recursion, macros
+  become one of the most powerful automation tools in Neovim.
+
+  What you will learn:
+    - Recording and playing macros
+    - Applying macros over line ranges and visual selections
+    - Recursive macros that run until they fail
+    - Editing macros after recording
+    - Hands-on challenges converting CSV data, adding type hints, and
+      generating test boilerplate
+
+  Prerequisites: Lessons 01-07 completed. You should be comfortable with
+  search, substitute, and basic regex.
+
+  YOUR CONFIG REMINDER:
+    - x deletes to the black hole register (does not affect clipboard)
+    - clipboard=unnamedplus (yank/paste syncs with system clipboard)
+    - Registers a-z are available for macros
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Recording & Playing Macros
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  A macro is a recorded sequence of keystrokes stored in a register.
+
+  RECORDING:
+    qq        Start recording into register q (status bar shows "recording @q")
+    ...       Perform your editing actions
+    q         Stop recording
+
+  You can record into any letter register: qa, qb, qc, ... qz
+
+  PLAYING:
+    @q        Play the macro stored in register q
+    @@        Repeat the last played macro
+    5@q       Play macro q five times
+
+  KEY PRINCIPLE: When recording a macro, always think about how to make it
+  repeatable. Start by positioning your cursor predictably:
+
+    BAD:  Start in the middle of a word, use arrow keys
+    GOOD: Start at beginning of line (0 or ^), use word motions (w, e, f)
+
+  TRY IT NOW:
+  > 1. Move your cursor to the first "item" line below
+  > 2. Press qq to start recording into register q
+  > 3. Press I to insert at the beginning, type "  - " (2 spaces, dash, space)
+  > 4. Press kj to exit insert mode (your escape mapping)
+  > 5. Press j to move down one line (prepares for repeat)
+  > 6. Press q to stop recording
+  > 7. Press 3@q to apply the macro to the next 3 lines
+
+  --- practice block (edit freely) ---
+  Shopping List:
+  eggs
+  milk
+  bread
+  cheese
+  butter
+  --- end practice block ---
+
+  TIP: If a macro does not do what you expected, press u repeatedly to
+  undo all the changes it made, then re-record it.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Macros on Ranges
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Instead of counting lines, you can apply a macro to a range of lines
+  using the :normal command:
+
+    :5,10normal @q       Apply macro q to lines 5 through 10
+    :%normal @q          Apply macro q to every line in the file
+    :'<,'>normal @q      Apply macro q to the visual selection
+
+  The :normal command executes normal mode commands on each line in the
+  range. The cursor starts at the beginning of each line.
+
+  WORKFLOW:
+    1. Record your macro on one line (qq ... q)
+    2. Select the remaining lines with V and j
+    3. Type : (it becomes :'<,'>)
+    4. Type normal @q and press Enter
+
+  TRY IT NOW:
+  > 1. Move cursor to the first data line (Alice) below
+  > 2. Record a macro that surrounds the name with quotes:
+  >    qq ^ f, bi" kj ea" kj j q
+  >    (^ go to start, f, find comma, b back one word, i insert quote,
+  >     kj escape, e end of word, a append quote, kj escape, j down)
+  > 3. Select the remaining lines (V then j to select Bob through Diana)
+  > 4. Type :'<,'>normal @q
+
+  --- practice block (edit freely) ---
+  Alice, 30, Engineer
+  Bob, 25, Designer
+  Carol, 35, Manager
+  Diana, 28, Developer
+  --- end practice block ---
+
+  NOTE: :normal does not require you to end the macro with j (move down)
+  since it processes each line independently. However, when running
+  macros with a count (5@q), ending with j is essential.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Recursive Macros
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  A recursive macro calls itself at the end of its recording. It keeps
+  running until a motion fails (like j at the last line, or f not finding
+  a character), which causes the entire macro to abort.
+
+  SETUP:
+    qqq         First, clear register q (record nothing into it)
+    qq          Start recording into q
+    ...         Your editing commands
+    j           Move to next line (will fail at end of file)
+    @q          Call itself (recursive step)
+    q           Stop recording
+
+  WHY CLEAR FIRST? If register q already contains an old macro, the @q
+  inside your new recording would execute the old version. Clearing it
+  first (qqq) ensures @q does nothing until the new recording is saved.
+
+  TRY IT NOW:
+  > 1. Move cursor to the first line of the block below
+  > 2. Type qqq to clear register q
+  > 3. Type qq to start recording
+  > 4. Type I# kj j to add "# " at the start and move down
+  >    (that is: I # Space kj j)
+  > 5. Type @q to make it recursive
+  > 6. Type q to stop recording
+  > 7. Now type @q and watch it comment out all remaining lines until EOF
+
+  --- practice block (edit freely) ---
+  DATABASE_HOST = "localhost"
+  DATABASE_PORT = 5432
+  DATABASE_NAME = "myapp"
+  DATABASE_USER = "admin"
+  DATABASE_PASS = "secret123"
+  REDIS_HOST = "localhost"
+  REDIS_PORT = 6379
+  --- end practice block ---
+
+  CAUTION: Recursive macros run until failure. If you accidentally create
+  one that never fails, it will loop. Press Ctrl-C to interrupt.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: Editing Macros
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Made a mistake in a long macro? You do not have to re-record from scratch.
+  Macros are just text stored in registers, so you can paste, edit, and
+  yank them back.
+
+  VIEW A MACRO:
+    :reg q              Show the contents of register q
+
+  EDIT A MACRO:
+    1. Open a blank line
+    2. "qp                Paste the contents of register q
+    3. Edit the text as needed (the text represents keystrokes)
+    4. "qy$               Yank the line back into register q
+       (or use "qd$ to yank-delete it, cleaning up the line)
+
+  SPECIAL CHARACTERS IN MACROS:
+    When you paste a macro, you will see special characters:
+    ^[    = Escape (but in your config, you would see kj instead)
+    ^M    = Enter
+    ^V    = Ctrl-V
+
+  APPEND TO A MACRO:
+    qQ        Record into register Q (uppercase APPENDS to register q)
+    ...       Additional commands
+    q         Stop recording
+
+  TRY IT NOW:
+  > 1. Record a simple macro: qq 0 i>> kj j q
+  > 2. Type :reg q to see what was recorded
+  > 3. Open a blank line below with o, then kj to go to normal mode
+  > 4. Type "qp to paste the macro contents
+  > 5. Edit the pasted text (e.g., change >> to --)
+  > 6. Position cursor at start of the edited text
+  > 7. Type "qy$ to yank it back into register q
+  > 8. Delete the helper line with dd
+  > 9. Test the modified macro with @q on the practice block
+
+  --- practice block (edit freely) ---
+  first line
+  second line
+  third line
+  --- end practice block ---
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: CSV to Python Dict                            Difficulty: *
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Record a macro that converts each CSV data row into a Python
+  dictionary literal. The header row should be deleted.
+
+  BEFORE:
+  --- challenge code ---
+  name,age,city
+  Alice,30,Berlin
+  Bob,25,Munich
+  Carol,35,Paris
+  Eve,28,London
+  --- end challenge code ---
+
+  ---
+
+  AFTER:
+  --- expected result ---
+  {"name": "Alice", "age": 30, "city": "Berlin"},
+  {"name": "Bob", "age": 25, "city": "Munich"},
+  {"name": "Carol", "age": 35, "city": "Paris"},
+  {"name": "Eve", "age": 28, "city": "London"},
+  --- end expected result ---
+
+  ---
+
+  HINT: This is easiest to do with a substitute command recorded as a macro
+  combined with a manual step. Or you can do the CSV conversion entirely
+  with :s.
+
+  OPTIMAL (using substitute, no macro needed):
+    Step 1: Delete the header line:  dd
+    Step 2: Select the remaining 4 lines visually, then:
+      :'<,'>s/\v^(\w+),(\d+),(\w+)$/{"name": "\1", "age": \2, "city": "\3"},/
+
+  ALTERNATIVE (pure macro approach):
+    Step 1: Delete the header line:  dd
+    Step 2: On the first data line, record:
+      qq 0 i{"name": " kj f, s", "age": kj f, s, "city": " kj A"}, kj j q
+    Step 3: Apply to remaining lines:  3@q  (or select and :'<,'>normal @q)
+
+    Breakdown of the macro:
+      0                   Go to start of line
+      i{"name": " kj      Insert opening and "name": " prefix
+      f,                  Find the first comma
+      s", "age": kj       Replace comma with closing/opening for age
+      f,                  Find the second comma
+      s, "city": " kj     Replace comma with closing/opening for city
+      A"}, kj             Append closing quote, brace, comma at end
+      j                   Move to next line
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Add Type Hints                                Difficulty: **
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Record a macro to add type hints to Python function parameters.
+  Each function takes simple arguments that should be typed as "str".
+
+  BEFORE:
+  --- challenge code ---
+  def create_user(name, email, role):
+      return {"name": name, "email": email, "role": role}
+
+  def send_message(sender, recipient, subject, body):
+      envelope = build_envelope(sender, recipient)
+      envelope.subject = subject
+      envelope.body = body
+      return envelope.send()
+
+  def format_address(street, city, state, zip_code):
+      return f"{street}\n{city}, {state} {zip_code}"
+
+  def generate_report(title, author, department):
+      report = Report(title=title)
+      report.author = author
+      report.department = department
+      return report.compile()
+  --- end challenge code ---
+
+  ---
+
+  AFTER:
+  --- expected result ---
+  def create_user(name: str, email: str, role: str):
+      return {"name": name, "email": email, "role": role}
+
+  def send_message(sender: str, recipient: str, subject: str, body: str):
+      envelope = build_envelope(sender, recipient)
+      envelope.subject = subject
+      envelope.body = body
+      return envelope.send()
+
+  def format_address(street: str, city: str, state: str, zip_code: str):
+      return f"{street}\n{city}, {state} {zip_code}"
+
+  def generate_report(title: str, author: str, department: str):
+      report = Report(title=title)
+      report.author = author
+      report.department = department
+      return report.compile()
+  --- end challenge code ---
+
+  ---
+
+  HINT: You could use a substitute command on just the "def" lines.
+  The tricky part is handling each parameter. Think about what pattern
+  each parameter follows: a word followed by either , or ).
+
+  OPTIMAL (substitute approach, most efficient):
+    Select the block, then:
+    :'<,'>g/^def /s/\v(\w+)([ ,\)])/\1: str\2/g
+
+    Wait -- this would also match "def" and the function name. Refine:
+    :'<,'>g/^def /s/\v([(, ])(\w+)([,)])/\1\2: str\3/g
+
+    Actually, the cleanest approach:
+    :'<,'>s/\v(\w+)([,\)])/\1: str\2/g
+
+    This adds ": str" before every , or ) on def lines only.
+    But it will also match the function name. So restrict with :g:
+
+    :g/^def /s/\v(\w+)([,)])/\1: str\2/g
+
+    This works because the function name is followed by (, not , or ).
+
+  ALTERNATIVE (macro approach):
+    On the first def line:
+    qq f( l ea: str kj      Add ": str" after first param
+    Then repeat with ;  (if using f,) to find next commas.
+
+    A simpler macro for each parameter:
+    qq f, bi: str kj q      Find comma, go back one word, insert ": str"
+    Then handle the last param before ) separately.
+
+    Honestly, the substitute approach is cleaner for this task.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Generate Test Boilerplate                     Difficulty: ***
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: You have a list of function names. Use a macro to generate a
+  pytest test function for each one, with a basic structure.
+
+  BEFORE:
+  --- challenge code ---
+  validate_email
+  parse_config
+  calculate_discount
+  send_notification
+  generate_invoice
+  --- end challenge code ---
+
+  ---
+
+  AFTER:
+  --- expected result ---
+  def test_validate_email():
+      # Arrange
+      expected = None  # TODO: set expected value
+      # Act
+      result = validate_email()
+      # Assert
+      assert result == expected
+
+
+  def test_parse_config():
+      # Arrange
+      expected = None  # TODO: set expected value
+      # Act
+      result = parse_config()
+      # Assert
+      assert result == expected
+
+
+  def test_calculate_discount():
+      # Arrange
+      expected = None  # TODO: set expected value
+      # Act
+      result = calculate_discount()
+      # Assert
+      assert result == expected
+
+
+  def test_send_notification():
+      # Arrange
+      expected = None  # TODO: set expected value
+      # Act
+      result = send_notification()
+      # Assert
+      assert result == expected
+
+
+  def test_generate_invoice():
+      # Arrange
+      expected = None  # TODO: set expected value
+      # Act
+      result = generate_invoice()
+      # Assert
+      assert result == expected
+
+  --- end expected result ---
+
+  ---
+
+  HINT: This is a complex macro. The key insight is to yank the function
+  name first, then build the test around it. Use registers to hold the
+  function name. Think step by step:
+    1. Yank the function name into a register
+    2. Replace the current line with the test template
+    3. Paste the function name where needed
+
+  OPTIMAL (step by step):
+    Move to the first function name line. Then:
+
+    qqq                             Clear register q
+    qq                              Start recording
+
+    0 "ay$ dd                       Yank line into register a, delete line
+    i def test_ kj                  Type "def test_"
+    "ap                             Paste function name
+    A(): kj                         Append "():" at end
+    o    # Arrange kj               New line with Arrange comment
+    o    expected = None  # TODO: set expected value kj
+    o    # Act kj                   Act comment
+    o    result = kj                Type "result = "
+    "ap                             Paste function name
+    A() kj                          Append "()"
+    o    # Assert kj                Assert comment
+    o    assert result == expected kj
+    o kj o kj                       Two blank lines
+
+    @q                              Recursive call
+    q                               Stop recording
+    @q                              Execute on remaining lines
+
+    NOTE: This is a long macro. If you make a mistake, undo everything
+    and try again. Alternatively, break it into smaller steps:
+
+  ALTERNATIVE (substitute + macro hybrid):
+    Step 1: Use :s to wrap each line:
+      :%s/\v^(\w+)$/def test_\1():\r    # Arrange\r    expected = None  # TODO: set expected value\r    # Act\r    result = \1()\r    # Assert\r    assert result == expected\r/
+
+    The \r inserts newlines in the replacement. This is a single command
+    that transforms all lines at once. You may need to clean up blank
+    lines afterward.
+
+  TIP: For real-world test generation, consider using a snippet plugin
+  or a code generator. But knowing how to do it with macros teaches you
+  the underlying mechanics that make you fast in any situation.
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  1. RECORD:    qq to start, q to stop, @q to play, @@ to repeat last
+  2. COUNT:     5@q plays a macro 5 times
+  3. RANGES:    :'<,'>normal @q applies macro to visual selection
+  4. RECURSIVE: qqq to clear, then qq...@qq to self-call until failure
+  5. EDIT:      "qp to paste macro, edit text, "qy$ to yank back
+  6. APPEND:    qQ (uppercase) appends to existing register q
+  7. DESIGN:    Always start at a predictable position (0, ^, gg)
+  8. COMBINE:   Macros + substitute + global = maximum automation power
+
+  NEXT LESSON: Lesson 09 - Buffers, Windows & Tabs
+
+==============================================================================

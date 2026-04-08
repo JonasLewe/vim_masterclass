@@ -1,0 +1,301 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 03: Text Objects Deep Dive
+==============================================================================
+
+  Text objects let you operate on semantic chunks -- a word, a quoted
+  string, a parenthesized group, a brace block -- regardless of where
+  your cursor sits inside them. They extend the formula:
+
+      OPERATOR + TEXT OBJECT = ACTION
+
+  Text objects start with "i" (inner) or "a" (around):
+    i = content inside, excluding delimiters
+    a = content plus the delimiters themselves
+
+  REMEMBER: clipboard=unnamedplus means yanking copies to system clipboard.
+  Paste from other apps with p in Neovim.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Inner vs Around (iw / aw / is / as / ip / ap)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  iw   Inner word (no surrounding space)    aw   A word (+ adjacent space)
+  iW   Inner WORD                           aW   A WORD (+ adjacent space)
+  is   Inner sentence                       as   A sentence (+ trailing space)
+  ip   Inner paragraph (non-blank lines)    ap   A paragraph (+ blank line)
+
+  diw on "cache" in:  self.cache.get(key)   ->  self..get(key)
+  daw on "cache" in:  host, cache, port     ->  host, port
+
+  TRY IT NOW:
+  > 1. Cursor on "timeout" below. diw to delete the word. Undo.
+  > 2. daw to delete word + space. Undo.
+  > 3. ciw, type "retry_count", press kj. Undo.
+  > 4. Move to second paragraph. dip to delete it. Undo.
+
+    max_timeout = calculate_timeout(base_value, multiplier)
+    connection_pool = initialize_pool(timeout=max_timeout)
+    health_check(pool=connection_pool)
+
+    retry_policy = ExponentialBackoff(base=1, max_retries=5)
+    circuit_breaker = CircuitBreaker(threshold=3, timeout=30)
+    fallback_handler = FallbackHandler(default_response={})
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Quotes & Brackets (i" / a" / i( / a( / i{ / a{ / etc.)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  i" / a"   Inside / around double quotes     i' / a'   Single quotes
+  i( / a(   Inside / around parentheses       i[ / a[   Square brackets
+  i{ / a{   Inside / around curly braces      i< / a<   Angle brackets
+  i` / a`   Inside / around backticks
+
+  Your cursor can be ANYWHERE inside the delimiters. Vim finds the
+  nearest enclosing pair automatically.
+
+  TRY IT NOW:
+  > 1. Cursor anywhere inside the quoted URL. ci" to change it. Undo.
+  > 2. Cursor inside the get() parens. di( to delete inside. Undo.
+  > 3. yi( to yank the arguments.
+
+    base_url = "https://api.example.com/v2"
+    response = requests.get(base_url, headers=auth_headers, timeout=30)
+    data = response.json()["results"]
+
+  Nested structures:
+  > 1. Cursor on "name" in the inner dict. di{ to clear it. Undo.
+  > 2. da{ to delete inner dict including braces. Undo.
+
+    metadata = {"service": {"name": "api-gateway", "version": "2.1.0"}}
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Practical Combos (ci( / da" / yi{ / va()
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  ci(   Change function arguments     di{   Delete block body
+  ci"   Change a string literal       yi(   Yank function arguments
+  ci{   Change a dict/block body      ya"   Yank string with quotes
+  da"   Delete string with quotes     vi(   Visual select inside parens
+  da(   Delete parens + contents      va{   Visual select around braces
+
+  Pro tip: Use vi( or va{ first to SEE the selection before acting.
+
+  TRY IT NOW:
+  > 1. Cursor inside the print() below. ci( to change arguments.
+  > 2. Type: f"Deploying {service} to {env}"    Press kj. Undo.
+
+    print("Starting deployment process for service: " + service_name + " env: " + environment)
+
+  > 3. Cursor inside brackets below. di[ to clear the list. Undo.
+
+    ENVIRONMENTS = ["development", "staging", "production", "dr-recovery"]
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. CHALLENGE: Edit Function Arguments                      Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Replace arguments inside each function call using ci(.
+
+    def setup_infrastructure():
+        vpc = create_vpc("10.0.0.0/16", region="us-east-1", tags={"env": "prod"})
+        subnet = create_subnet(vpc.id, "10.0.1.0/24", az="us-east-1a")
+        sg = create_security_group(vpc.id, "web-sg", ingress=[80, 443])
+        instance = launch_instance("ami-0123456789", "t3.large", subnet.id, sg.id)
+
+  ---
+
+    def setup_infrastructure():
+        vpc = create_vpc("10.0.0.0/8", region="eu-west-1", tags={"env": "staging"})
+        subnet = create_subnet(vpc.id, "10.0.0.0/20", az="eu-west-1a")
+        sg = create_security_group(vpc.id, "app-sg", ingress=[8080, 8443, 9090])
+        instance = launch_instance("ami-9876543210", "t3.xlarge", subnet.id, sg.id)
+
+  ---
+  HINT: Cursor inside first parens. ci( clears args, enter Insert mode,
+        type new args, kj. Move to next line, repeat.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. CHALLENGE: Swap String Types                            Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Convert all double-quoted strings to single-quoted strings.
+
+    DATABASE_CONFIG = {
+        "engine": "django.db.backends.postgresql",
+        "name": "analytics_db",
+        "user": "app_service",
+        "password": os.environ["DB_PASSWORD"],
+        "host": "db.internal.example.com",
+        "port": "5432",
+        "options": {
+            "sslmode": "verify-full",
+            "connect_timeout": "10",
+        },
+    }
+
+  ---
+
+    DATABASE_CONFIG = {
+        'engine': 'django.db.backends.postgresql',
+        'name': 'analytics_db',
+        'user': 'app_service',
+        'password': os.environ['DB_PASSWORD'],
+        'host': 'db.internal.example.com',
+        'port': '5432',
+        'options': {
+            'sslmode': 'verify-full',
+            'connect_timeout': '10',
+        },
+    }
+
+  ---
+  HINT: Two strategies:
+    A) f" then r' then ;. repeated (~4 keystrokes per quote)
+    B) vi{:s/"/'/g<Enter> (~15 keystrokes total, fastest for bulk)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Restructure Dict Literals                    Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Add an "auth" key to each endpoint entry using o and dot command.
+
+    ENDPOINTS = {
+        "users": {
+            "url": "/api/v2/users",
+            "method": "GET",
+            "timeout": 30,
+        },
+        "orders": {
+            "url": "/api/v2/orders",
+            "method": "POST",
+            "timeout": 45,
+        },
+        "health": {
+            "url": "/api/v2/health",
+            "method": "GET",
+            "timeout": 5,
+        },
+    }
+
+  ---
+
+    ENDPOINTS = {
+        "users": {
+            "url": "/api/v2/users",
+            "method": "GET",
+            "timeout": 30,
+            "auth": True,
+        },
+        "orders": {
+            "url": "/api/v2/orders",
+            "method": "POST",
+            "timeout": 45,
+            "auth": True,
+        },
+        "health": {
+            "url": "/api/v2/health",
+            "method": "GET",
+            "timeout": 5,
+            "auth": False,
+        },
+    }
+
+  ---
+  HINT: /timeout.*30<Enter>, press o, type:        "auth": True,
+        Press kj. Navigate to next timeout, press . to repeat.
+        For "health", type the line manually with False.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Complex Nested Editing                       Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Perform all five edits using text objects:
+
+  Task A: Change "web-01" to "app-01" using ci".
+  Task B: Delete the tags list in server 1 using da[.
+  Task C: Change port 5432 to 3306 using ciw.
+  Task D: Yank server 2's services list using yi[.
+  Task E: Delete server 2's metadata dict using da{.
+
+  BEFORE:
+
+    infrastructure = {
+        "servers": [
+            {
+                "name": "web-01",
+                "ip": "10.0.1.10",
+                "tags": ["production", "frontend", "us-east"],
+                "services": [
+                    {"name": "nginx", "port": 80, "status": "running"},
+                    {"name": "node-app", "port": 3000, "status": "running"},
+                ],
+                "metadata": {"launched": "2024-01-15", "owner": "platform-team"},
+            },
+            {
+                "name": "db-01",
+                "ip": "10.0.2.20",
+                "tags": ["production", "database", "us-east"],
+                "services": [
+                    {"name": "postgresql", "port": 5432, "status": "running"},
+                    {"name": "pgbouncer", "port": 6432, "status": "running"},
+                ],
+                "metadata": {"launched": "2024-02-20", "owner": "data-team"},
+            },
+        ],
+    }
+
+  ---
+  AFTER (all tasks completed):
+
+    infrastructure = {
+        "servers": [
+            {
+                "name": "app-01",
+                "ip": "10.0.1.10",
+                "tags": ,
+                "services": [
+                    {"name": "nginx", "port": 80, "status": "running"},
+                    {"name": "node-app", "port": 3000, "status": "running"},
+                ],
+                "metadata": {"launched": "2024-01-15", "owner": "platform-team"},
+            },
+            {
+                "name": "db-01",
+                "ip": "10.0.2.20",
+                "tags": ["production", "database", "us-east"],
+                "services": [
+                    {"name": "postgresql", "port": 3306, "status": "running"},
+                    {"name": "pgbouncer", "port": 6432, "status": "running"},
+                ],
+                "metadata": ,
+            },
+        ],
+    }
+
+  ---
+  WALKTHROUGH:
+    A: /web-01<Enter> ci" app-01 <kj>
+    B: /tags<Enter> f[ da[
+    C: /5432<Enter> ciw 3306 <kj>
+    D: /services<Enter> n f[ yi[  (yanked to register + system clipboard)
+    E: /metadata<Enter> n f{ da{
+
+  KEY INSIGHT: You never need to position on a delimiter's edge. Be
+  anywhere inside it, and Vim finds the matching pair.
+
+==============================================================================
+  LESSON 03 COMPLETE - Key Takeaways
+==============================================================================
+
+  1. "i" (inner) excludes delimiters; "a" (around) includes them.
+  2. iw/aw for words, ip/ap for paragraphs.
+  3. i"/i(/i{/i[ are the bread and butter of code editing.
+  4. ci( is the most useful combo: clear function args, start typing.
+  5. Use vi(/va{ to preview selections before destructive operations.
+  6. Combine text objects with dot command for repetitive edits.
+
+  PRACTICE: Open any Python file (<Space>ff to find one) and try ci(,
+  ci", ci{ on real code. When you catch yourself selecting character
+  by character in Visual mode, stop and ask: is there a text object?
+
+==============================================================================

@@ -1,0 +1,258 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 01: Motions Mastery
+==============================================================================
+
+  Welcome to the first lesson. You will learn every motion needed to
+  navigate code at the speed of thought. Motions are the foundation --
+  every operator (delete, change, yank) takes a motion as its argument.
+
+  REMEMBER: relativenumber is enabled, so the gutter shows how many lines
+  away each line is. Use those numbers with j/k for instant jumps (e.g. 8j).
+  Press kj to exit Insert mode. scrolloff=8 keeps context visible.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Word Motions (w / W / b / B / e / E)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  word  = letters, digits, underscores (stops at punctuation)
+  WORD  = non-blank characters (stops only at whitespace)
+
+  w / W   Forward to start of next word / WORD
+  b / B   Backward to start of previous word / WORD
+  e / E   Forward to end of current/next word / WORD
+
+  Example -- cursor on "from":
+    from collections.abc import Mapping, MutableMapping
+
+  w stops: from -> collections -> . -> abc -> import -> Mapping -> , -> ...
+  W stops: from -> collections.abc -> import -> Mapping, -> MutableMapping
+
+  TRY IT NOW:
+  > 1. Place cursor on "def" below. Press w repeatedly to reach "int".
+  > 2. Return with b presses. Now try W -- it skips punctuation.
+
+    def calculate_total(self, items: list[dict], tax_rate: float = 0.08) -> int:
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Character Find (f / F / t / T + ; / ,)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  f{char}   Jump forward TO {char}          F{char}   Jump backward TO {char}
+  t{char}   Jump forward UNTIL {char}       T{char}   Jump backward UNTIL {char}
+  ;         Repeat last f/F/t/T same direction
+  ,         Repeat last f/F/t/T opposite direction
+
+  TRY IT NOW:
+  > 1. Cursor at start of the line below. Press f( to reach the paren.
+  > 2. Press ; to jump to the next (. Press f" then ; to visit each quote.
+  > 3. Return to start with 0. Try t= to land just before "=".
+
+    response = requests.get("https://api.example.com", headers={"Authorization": "Bearer token"})
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Line Motions (0 / ^ / $)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  0   First column (column 0)    ^   First non-blank character    $   End of line
+
+        result = compute(x, y)
+    ^   ^--- ^ lands here          0 lands at column 0
+
+  TRY IT NOW:
+  > 1. Cursor anywhere in the block below. Press ^ then 0 then $.
+
+        if env == "production":
+            logger.info("Deploying to %s", cluster_name)
+            deploy_service(config, timeout=300)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: File Motions (gg / G / :line / Ctrl-d / Ctrl-u)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  gg      First line of file       G       Last line of file
+  {n}G    Jump to line n           :{n}    Same as {n}G
+  Ctrl-d  Scroll down half screen  Ctrl-u  Scroll up half screen
+
+  TRY IT NOW:
+  > 1. Press gg (top), G (bottom), :77<Enter> (line 77).
+  > 2. Scroll with Ctrl-d / Ctrl-u.
+  > 3. Use relative numbers: if gutter shows "14", type 14j to jump there.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. TUTORIAL: Paragraph & Block Motions ({ / } / ( / ) / [[ / ]])
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  {   Previous blank line    }   Next blank line
+  (   Previous sentence      )   Next sentence
+  [[  Previous section       ]]  Next section
+
+  In Python, } jumps between functions (PEP 8 blank-line separation).
+
+  TRY IT NOW:
+  > 1. Cursor on the first function. Press } to jump through each one.
+  > 2. Press { to jump back.
+
+def connect_to_database(host: str, port: int = 5432) -> Connection:
+    """Establish a connection to the PostgreSQL database."""
+    conn_string = f"postgresql://{host}:{port}/appdb"
+    connection = psycopg2.connect(conn_string)
+    connection.autocommit = False
+    return connection
+
+def run_migration(conn: Connection, version: str) -> bool:
+    """Run a specific database migration."""
+    migration_file = Path(f"migrations/{version}.sql")
+    if not migration_file.exists():
+        raise FileNotFoundError(f"Migration {version} not found")
+    sql = migration_file.read_text()
+    conn.execute(sql)
+    conn.commit()
+    return True
+
+def rollback_migration(conn: Connection, version: str) -> bool:
+    """Roll back a specific database migration."""
+    rollback_file = Path(f"migrations/{version}_rollback.sql")
+    if not rollback_file.exists():
+        raise FileNotFoundError(f"Rollback {version} not found")
+    sql = rollback_file.read_text()
+    conn.execute(sql)
+    conn.commit()
+    return True
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Navigate to Function Parameters              Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: From the "d" in "def", reach the parameter "retries" in the
+        fewest keystrokes.
+
+  BEFORE (cursor on "d"):
+
+    def deploy_container(image: str, tag: str, namespace: str = "default", retries: int = 3) -> bool:
+        """Deploy a container image to the Kubernetes cluster."""
+        client = KubernetesClient(namespace=namespace)
+        for attempt in range(retries):
+            try:
+                client.apply(image=f"{image}:{tag}")
+                return True
+            except DeploymentError as e:
+                logger.warning("Attempt %d failed: %s", attempt + 1, e)
+        return False
+
+  ---
+  AFTER: cursor on "r" of "retries"
+  ---
+  HINT: Use f with ; to repeat. What character does "retries" start with?
+  OPTIMAL (3 keystrokes): fr;;
+    fr lands on first "r" (in "str"), ; repeats to next "r", ; to "retries".
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Jump Between YAML Blocks                     Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: From line 1, navigate to "ClusterIP", then to "8080".
+
+  BEFORE (cursor on line 1, column 1):
+
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: backend-api
+      labels:
+        app: backend
+        tier: api
+
+    spec:
+      type: ClusterIP
+      selector:
+        app: backend
+      ports:
+        - protocol: TCP
+          port: 80
+          targetPort: 8080
+
+    ---
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: backend-api
+
+  ---
+  AFTER: cursor on "C" of "ClusterIP", then on "8" of "8080"
+  ---
+  HINT: } jumps past blank lines. Combine with j and f for precision.
+  OPTIMAL: }jjfC (5 keys) to reach ClusterIP. Then /8080<Enter> for 8080.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  8. CHALLENGE: Speed Navigation                             Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Complete all tasks, counting total keystrokes.
+
+  Task A: From line 1, reach the "validate" method signature.
+  Task B: From "validate", jump to the closing paren of its params.
+  Task C: From there, jump to the "save_to_database" method.
+  Task D: From "save_to_database", jump to "commit" inside its body.
+
+    class UserService:
+        """Handles user registration, validation, and persistence."""
+
+        def __init__(self, db_session: Session, cache: RedisClient):
+            self.db = db_session
+            self.cache = cache
+            self.logger = logging.getLogger(__name__)
+
+        def validate(self, username: str, email: str, role: str = "user") -> bool:
+            """Validate user input before registration."""
+            if not username or len(username) < 3:
+                raise ValidationError("Username must be at least 3 characters")
+            if "@" not in email or "." not in email.split("@")[1]:
+                raise ValidationError("Invalid email format")
+            if role not in ("user", "admin", "moderator"):
+                raise ValidationError(f"Invalid role: {role}")
+            return True
+
+        def register(self, username: str, email: str, role: str = "user") -> User:
+            """Register a new user after validation."""
+            self.validate(username, email, role)
+            password_hash = bcrypt.hashpw(os.urandom(16), bcrypt.gensalt())
+            user = User(username=username, email=email, role=role, pw=password_hash)
+            self.save_to_database(user)
+            self.cache.set(f"user:{username}", user.to_json(), ex=3600)
+            return user
+
+        def save_to_database(self, user: User) -> None:
+            """Persist user to the database with retry logic."""
+            for attempt in range(3):
+                try:
+                    self.db.add(user)
+                    self.db.commit()
+                    self.logger.info("Saved user %s", user.username)
+                    return
+                except IntegrityError:
+                    self.db.rollback()
+                    raise
+                except OperationalError as e:
+                    self.db.rollback()
+                    self.logger.warning("DB error on attempt %d: %s", attempt, e)
+            raise PersistenceError(f"Failed to save user {user.username}")
+
+  ---
+  OPTIMAL:
+    A: /validate<Enter>    B: f)    C: /save_to_d<Enter>    D: /commit<Enter>
+  Total: ~30 keystrokes. Try }j or relative jumps to beat it.
+
+==============================================================================
+  LESSON 01 COMPLETE - Key Takeaways
+==============================================================================
+
+  1. w/b stop at punctuation; W/B stop only at whitespace.
+  2. f/t are the fastest single-line motions. Repeat with ;.
+  3. 0 = column 0, ^ = first non-blank, $ = end of line.
+  4. gg/G = top/bottom. Relative numbers + j/k for precise jumps.
+  5. { and } jump by paragraph -- perfect between Python functions.
+  6. Ctrl-d / Ctrl-u scroll half a screen.
+
+  NEXT: 02-operators-and-combos.txt
+
+==============================================================================

@@ -1,0 +1,414 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 13: LSP Workflow Mastery
+==============================================================================
+
+  Welcome to Lesson 13! The Language Server Protocol (LSP) gives Neovim
+  deep understanding of your code. Instead of treating files as plain text,
+  LSP provides type information, definition jumping, cross-file references,
+  diagnostics, and automated refactoring.
+
+  Your config uses pyright for Python and lua_ls for Lua. In this lesson
+  you will learn the complete LSP workflow and apply it to real Python code.
+
+  In this lesson you will learn:
+  - How to inspect documentation with hover (K)
+  - How to jump to definitions and find references
+  - How to navigate and fix diagnostics
+  - How to rename symbols and apply code actions
+  - How to chain these into a complete refactoring workflow
+
+  PREREQUISITES:
+  - pyright LSP server running (check with :LspInfo)
+  - Practice files at: practice_files/sample_project/
+
+  TRY IT NOW (verify LSP is running):
+  > Open a Python file:  :e practice_files/sample_project/data_pipeline.py
+  > Type  :LspInfo
+  > You should see pyright listed as an attached client
+  > Press q to close the info window
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Hover & Documentation (K)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  The K key shows documentation for whatever symbol is under your cursor.
+  This works for functions, classes, variables, modules, and more.
+
+  HOW IT WORKS:
+  - Place your cursor on any symbol (function name, variable, class)
+  - Press K (capital K, meaning Shift+k)
+  - A floating window appears with type information and docstrings
+  - Press K again to move your cursor INTO the hover window
+  - Inside the window, use j/k to scroll, then q or :q to close
+
+  TRY IT NOW:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Move your cursor to any function name (e.g., on the word "def")
+  > Actually, move to a function CALL, not its definition
+  > Press K -- a hover popup shows the function signature and docstring
+  > Press K again -- your cursor enters the hover window
+  > Press q to close the hover window
+
+  TRY HOVERING ON DIFFERENT SYMBOLS:
+  > Place cursor on an import (e.g., "os" or "json")
+  > Press K -- see the module documentation
+  > Place cursor on a type annotation (e.g., "str", "list", "dict")
+  > Press K -- see the type's built-in documentation
+  > Place cursor on a method call (e.g., ".append" or ".items")
+  > Press K -- see the method signature
+
+  WHY THIS MATTERS:
+  You no longer need to leave your editor to read documentation. Hover
+  gives you instant access to signatures, types, and docstrings for any
+  symbol in your codebase or any installed library.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. TUTORIAL: Go to Definition & References
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Two of the most powerful LSP features are jumping to where something is
+  defined and finding everywhere something is used.
+
+  GO TO DEFINITION (gd):
+  ----------------------
+  Place your cursor on any symbol and press gd. Neovim jumps directly to
+  where that symbol is defined -- even if it is in a different file.
+
+  TRY IT NOW:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Find a function call or a class that is imported from another module
+  > Place your cursor on it
+  > Press gd -- you jump to its definition (possibly in another file)
+  > Press Ctrl-o to jump BACK to where you were
+
+  The Ctrl-o command is essential. It walks backward through your "jump
+  list" -- the history of positions you have jumped from. Every time you
+  use gd, your previous position is saved. Press Ctrl-o repeatedly to
+  retrace your steps, or Ctrl-i to go forward again.
+
+  FIND REFERENCES (gr):
+  ---------------------
+  Place your cursor on any symbol and press gr. This opens a Telescope
+  picker showing every location where that symbol is used across your
+  entire project.
+
+  TRY IT NOW:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Place your cursor on a function name (on its definition line)
+  > Press gr -- Telescope opens showing all references
+  > Browse the results -- each shows file, line number, and context
+  > Press Enter to jump to a reference
+  > Press Ctrl-o to jump back
+
+  COMBINING gd AND gr:
+  --------------------
+  The real power comes from chaining these together:
+  1. See a function call you don't recognize
+  2. Press gd to jump to its definition
+  3. Read the implementation
+  4. Press gr on one of its dependencies to see who else uses it
+  5. Press Ctrl-o multiple times to retrace your path
+
+  TRY IT NOW:
+  > Open data_pipeline.py
+  > Find any function call, press gd to go to definition
+  > Inside that definition, find another call, press gd again
+  > You've gone two levels deep -- press Ctrl-o twice to return
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. TUTORIAL: Diagnostics
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  LSP continuously analyzes your code and reports errors, warnings, and
+  hints. These are called "diagnostics." You will see them as:
+  - Inline virtual text at the end of lines
+  - Signs in the sign column (left gutter)
+  - Underlined/highlighted code
+
+  VIEWING DIAGNOSTICS:
+
+  Space+d     Show diagnostic float for current line
+  [d          Jump to previous diagnostic
+  ]d          Jump to next diagnostic
+  Space+xx    Open Trouble panel (all diagnostics in a list)
+
+  TRY IT NOW:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > If there are no errors, create one temporarily:
+  >   Go to any line and add:   x: int = "not an int"
+  > Wait a moment for pyright to analyze
+  > You should see an error indicator appear
+  > Press Space+d to see the full diagnostic message in a float
+  > Press ]d to jump to the next diagnostic (if any)
+  > Press [d to jump to the previous diagnostic
+  > Undo your change with u
+
+  TROUBLE PANEL (Space+xx):
+  -------------------------
+  The Trouble plugin provides a persistent panel showing all diagnostics
+  across your project. It updates in real time as you edit.
+
+  TRY IT NOW:
+  > Press Space then xx to toggle the Trouble panel
+  > The panel opens at the bottom showing all diagnostics
+  > Use j/k to navigate the diagnostic list
+  > Press Enter to jump to a diagnostic's location
+  > Press Space then xx again to close the panel
+
+  NAVIGATING DIAGNOSTICS EFFICIENTLY:
+  ------------------------------------
+  When you open a file with multiple issues, use ]d to jump forward
+  through each diagnostic one by one. At each stop, press Space+d to
+  read the full message. Fix the issue, then press ]d to continue.
+
+  TRY IT NOW (create multiple diagnostics):
+  > Add these broken lines anywhere in the file:
+  >   result: int = "hello"
+  >   value: str = 42
+  >   missing_var + 1
+  > Wait for pyright to analyze
+  > Press ]d repeatedly to jump through each error
+  > At each one, press Space+d to read the message
+  > Fix each issue or undo all changes with multiple u presses
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. TUTORIAL: Code Actions & Rename
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  CODE ACTIONS (Space+ca):
+  ------------------------
+  Code actions are context-sensitive suggestions from the LSP server.
+  They appear when pyright detects something it can help with:
+  - Add missing imports
+  - Remove unused imports
+  - Extract expressions into variables
+  - Organize imports
+
+  TRY IT NOW:
+  > Open a Python file
+  > Type a line that uses an unimported module:   result = json.dumps({})
+  > (If json is not imported, pyright will flag it)
+  > Place your cursor on "json"
+  > Press Space+ca -- a menu appears with "Add import json" (or similar)
+  > Select the action and press Enter to apply it
+
+  TRY CODE ACTIONS ON DIAGNOSTICS:
+  > Place your cursor on any line with a diagnostic
+  > Press Space+ca -- if pyright has a quick fix, it appears here
+  > Some common actions:
+  >   "Add missing import"
+  >   "Remove unused variable"
+  >   "Add type annotation"
+
+  RENAME SYMBOL (Space+rn):
+  -------------------------
+  This is one of LSP's most valuable features. It renames a symbol
+  everywhere it appears -- across every file in your project. This is
+  NOT a dumb find-and-replace; it understands scope, so it only renames
+  the exact symbol you selected.
+
+  TRY IT NOW:
+  > Open  :e practice_files/sample_project/data_pipeline.py
+  > Place your cursor on a function name (on its definition)
+  > Press Space+rn
+  > A prompt appears at the cursor -- type the new name
+  > Press Enter to confirm
+  > Check other files -- the name is updated everywhere it was referenced
+  > Undo in each affected buffer if you want to revert (u in each file)
+
+  IMPORTANT: Space+rn is project-wide. If you rename a class, every file
+  that imports or uses that class will be updated. Always verify the
+  changes with :Telescope live_grep afterward.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. TUTORIAL: LSP Workflow Pattern
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  The real power of LSP comes from combining these features into a fluid
+  workflow. Here is the pattern experienced developers use:
+
+  THE INVESTIGATION WORKFLOW:
+  1. Hover (K)       -- "What does this function do?"
+  2. Definition (gd) -- "Show me the implementation"
+  3. References (gr) -- "Who else uses this?"
+  4. Back (Ctrl-o)   -- Return to where you started
+
+  THE REFACTORING WORKFLOW:
+  1. References (gr)     -- "Find everything that uses this symbol"
+  2. Review each usage   -- Navigate through the Telescope results
+  3. Rename (Space+rn)   -- Change the name project-wide
+  4. Code action (Space+ca) -- Fix any resulting issues
+  5. Diagnostics (Space+xx) -- Verify no errors remain
+
+  TRY THE INVESTIGATION WORKFLOW:
+  > Open data_pipeline.py
+  > Find a function call you want to understand
+  > K        -- read the documentation
+  > gd       -- jump to the implementation
+  > gr       -- see who else calls it
+  > Ctrl-o   -- return to your starting point
+  > Total time: about 5 seconds for complete understanding
+
+  COMBINING LSP WITH TELESCOPE:
+  When you press gr, the references open in Telescope. This means you
+  get all of Telescope's power: fuzzy filtering, splits, quickfix.
+
+  TRY IT NOW:
+  > Place cursor on a function name, press gr
+  > In the Telescope results, press Tab on a few results
+  > Press Ctrl-q to send selected references to quickfix
+  > Use :cnext/:cprev to cycle through them
+  > This gives you a persistent list of every usage to review
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  6. CHALLENGE: Explore the Pipeline                          Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Use LSP to trace the data flow through the sample project.
+
+  INSTRUCTIONS:
+  1. Open practice_files/sample_project/data_pipeline.py
+  2. Find the main function or class
+  3. Press K on it to read its documentation
+  4. Press gd on any function it calls to jump to the definition
+  5. Inside that function, press gd on another call -- go two levels deep
+  6. Press Ctrl-o twice to return to your starting point
+  7. Back at the main function, press gr to find all references to it
+  8. Review at least 3 references from the Telescope results
+
+  SUCCESS CRITERIA:
+  - You hovered on at least 2 symbols with K
+  - You jumped to at least 2 definitions with gd
+  - You returned to your origin with Ctrl-o
+  - You found references with gr
+
+  HINT: Think of gd as "dive deeper" and Ctrl-o as "surface." You can
+  dive as many levels as you want and always resurface.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  7. CHALLENGE: Fix Diagnostics                               Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Navigate through diagnostics and fix type issues using LSP tools.
+
+  SETUP -- Add these intentionally broken lines to data_pipeline.py:
+
+  # --- PASTE BELOW THE IMPORTS ---
+  broken_count: int = "not a number"
+  broken_list: list[int] = "not a list"
+  undefined_reference = nonexistent_variable + 1
+
+  def broken_function(x: int) -> str:
+      return x * 2  # Wrong return type
+
+  def unused_import_demo():
+      import subprocess
+      pass
+  # --- END PASTE ---
+
+  INSTRUCTIONS:
+  1. After adding the broken code, wait for pyright to analyze (1-2 seconds)
+  2. Press Space+xx to open the Trouble panel -- see all diagnostics
+  3. Close Trouble (Space+xx), then use ]d to jump to the first diagnostic
+  4. Press Space+d to read the full error message
+  5. Fix the error on that line
+  6. Press ]d to jump to the next diagnostic
+  7. Repeat: Space+d to read, fix, ]d to advance
+  8. Continue until all diagnostics are resolved
+  9. Press Space+xx to confirm Trouble panel is empty (or shows no errors)
+
+  SUCCESS CRITERIA:
+  - You navigated to each diagnostic with ]d
+  - You read each message with Space+d
+  - You fixed all the type errors
+  - Trouble panel shows no remaining errors
+
+  HINT: For the "wrong return type" error, you can either change the
+  return type annotation or change the return expression. Choose which
+  one makes more sense for the function's purpose.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  8. CHALLENGE: Refactor with LSP                             Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  GOAL: Perform a complete refactoring workflow using LSP features.
+
+  SCENARIO: You want to rename a function and update all call sites,
+  then use code actions to clean up the result.
+
+  INSTRUCTIONS:
+
+  Part 1 -- Investigate before refactoring:
+  1. Open data_pipeline.py
+  2. Choose a function that is called from other files
+  3. Press gr to find all references -- note how many files use it
+  4. Press K to review its documentation
+  5. Press gd on something it calls to understand its dependencies
+
+  Part 2 -- Perform the rename:
+  1. Place cursor on the function name (at its definition)
+  2. Press Space+rn
+  3. Type a new descriptive name (e.g., add "process_" prefix)
+  4. Press Enter to confirm the rename
+  5. Use Space+fg (live grep) to search for the old name
+  6. Confirm it no longer appears (the rename was complete)
+  7. Use Space+fg to search for the new name
+  8. Confirm it appears everywhere the old name used to be
+
+  Part 3 -- Verify and clean up:
+  1. Press Space+xx to open Trouble -- check for any new diagnostics
+  2. If any diagnostics appear, navigate to them with ]d
+  3. Press Space+ca on each to see if code actions can help
+  4. Resolve all issues until the project is clean
+
+  Part 4 -- Undo the rename (restore original state):
+  1. The rename affected multiple files -- you need to undo in each one
+  2. Use Space+fb to see all open buffers
+  3. Visit each modified buffer and press u to undo
+  4. Verify with Space+fg that the original name is restored
+
+  SUCCESS CRITERIA:
+  - You investigated the symbol before renaming
+  - The rename updated all files automatically
+  - You verified the rename with live grep
+  - You checked for diagnostics after the rename
+  - You successfully undid the rename across all files
+
+  HINT: If undo doesn't fully revert in a file, use :e! to reload the
+  file from disk (discarding all changes). But be careful -- this
+  discards ALL unsaved changes in that buffer.
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  HOVER AND NAVIGATION:
+  K              Hover documentation (press again to enter float)
+  gd             Go to definition (jump to where symbol is defined)
+  gr             Go to references (find all usages via Telescope)
+  Ctrl-o         Jump back (retrace your navigation history)
+  Ctrl-i         Jump forward
+
+  DIAGNOSTICS:
+  Space+d        Show diagnostic float for current line
+  ]d             Jump to next diagnostic
+  [d             Jump to previous diagnostic
+  Space+xx       Toggle Trouble panel (all diagnostics)
+
+  REFACTORING:
+  Space+ca       Code actions (auto-import, fixes, refactors)
+  Space+rn       Rename symbol across entire project
+
+  THE WORKFLOWS:
+  Investigation  K -> gd -> gr -> Ctrl-o (understand code)
+  Refactoring    gr -> Space+rn -> Space+ca -> Space+xx (change code)
+
+  LSP STATUS:
+  :LspInfo       Check which LSP servers are attached
+  :LspRestart    Restart the LSP server if it misbehaves
+
+  In Lesson 14, you will learn about Treesitter and code navigation --
+  syntax-aware highlighting, the Aerial symbol sidebar, and code folding
+  for managing complex files.
+
+==============================================================================

@@ -1,0 +1,768 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 18: Speed Run & Vim Golf
+==============================================================================
+
+  Welcome to the capstone lesson. You have learned motions, operators,
+  text objects, surround, visual mode, macros, registers, search and
+  replace, LSP, Telescope, splits, and terminal workflows. Now it is
+  time to put it all together under pressure.
+
+  This lesson is built around two ideas:
+
+  VIM GOLF -- Make an edit in the fewest keystrokes possible.
+  SPEED RUN -- Complete a multi-step task as fast as you can.
+
+  WHAT YOU WILL LEARN:
+  - How to think before you type (planning saves keystrokes)
+  - How to pick the right tool for each edit
+  - How to chain operations for maximum efficiency
+  - Your true editing speed on realistic tasks
+
+  RULES:
+  - Count every keystroke: each key press counts as 1 (Ctrl-v = 1).
+  - kj (escape) counts as 2 keystrokes.
+  - In speed runs, use a stopwatch or :echo reltime() before and after.
+  - Be honest. The goal is improvement, not perfection.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  1. TUTORIAL: Vim Golf Principles
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  PRINCIPLE 1: THINK BEFORE YOU TYPE
+
+  Look at the change you need to make. Identify:
+  - What kind of edit is it? (change, delete, add, move, restructure)
+  - What is the best motion to target the text? (word, WORD, find, text obj)
+  - Can you repeat it with  .  (dot)?
+
+  PRINCIPLE 2: COMPOSE OPERATORS AND MOTIONS
+
+  Remember the grammar:  operator + [count] + motion/text-object
+
+  Examples:
+    ciw     = change inner word (1 operator + 1 text-object)
+    d2f,    = delete through 2nd comma (1 operator + 1 motion)
+    >ip     = indent inner paragraph (1 operator + 1 text-object)
+    ySS{    = surround line with {} (surround plugin, 1 action)
+
+  PRINCIPLE 3: USE THE RIGHT TOOL
+
+  - Single change at cursor?  Use operator + motion.
+  - Same change in multiple places?  Use  .  (dot repeat).
+  - Same change on every line?  Use  :%s  or a macro.
+  - Same column change?  Use  Ctrl-v  (visual block).
+  - Structural refactor?  Use LSP rename ( Space rn ).
+
+  PRINCIPLE 4: COUNT YOUR KEYSTROKES
+
+  After each challenge, count:
+  - How many keystrokes did you use?
+  - Could you have used a different approach?
+  - What is the theoretical minimum?
+
+  The keystroke counts listed as OPTIMAL are expert-level targets.
+  Getting within 3-5 keystrokes of optimal is excellent.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2. WARM-UP: Change a Function Name                          Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE (cursor on the "p" of "process"):
+
+      def process(data):
+
+  AFTER:
+
+      def transform(data):
+
+  HINT: You need to change one word without touching anything else.
+
+  OPTIMAL: ciw  then type  transform  then  kj
+  KEYSTROKE COUNT: 2 (ciw) + 9 (transform) + 2 (kj) = 13
+
+  NOTE: If you used  bveS  or  wdwi  or anything else, you spent
+  extra keystrokes.  ciw  is the precision tool for this job.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2b. WARM-UP: Delete a Function Parameter                    Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE (cursor anywhere on "verbose=False"):
+
+      def fetch(url, timeout=30, verbose=False, retries=3):
+
+  AFTER:
+
+      def fetch(url, timeout=30, retries=3):
+
+  HINT: You need to delete from the comma before "verbose" through
+  "False" (inclusive of the comma and space).
+
+  APPROACH 1: Find the comma before verbose, delete through next comma.
+  > Position cursor on "v" of verbose.
+  > Press  F,  to jump back to the comma before it.
+  > Press  df,  to delete forward through the next comma.
+  > Wait -- that deletes too much. We need  dt,  or a different strategy.
+
+  BETTER APPROACH: Position on "," before verbose.
+  > Press  d2f,  -- delete through the 2nd comma found forward? No,
+  > that overshoots. Let us be precise:
+  > Start on "v" of "verbose".
+  > Press  F,  to land on "," before verbose.  Then  d/retries<CR>
+  > deletes from comma up to (not including) "retries". But that is long.
+
+  CLEANEST:
+  > Position cursor on  , verbose=False  (the comma before verbose).
+  > Visually select:  vf,;  (find comma, ; to repeat find, or use f=;).
+  > Actually, simplest: stand on the comma, press  dt,  to delete up to
+  > the next comma (leaving ", retries=3" intact).
+  > Hmm, but that leaves a double-comma issue. Let us think again.
+
+  TRUE OPTIMAL:
+  > Place cursor on "v" of "verbose".  Press  diW  to delete inner WORD
+  > (deletes "verbose=False,") -- this uses WORD which includes punctuation.
+  > Then delete the trailing space with  x  -- but x is black hole delete.
+  > Actually with diW on "verbose=False,": it deletes "verbose=False," and
+  > leaves extra space. Press  diW  then fix spacing.
+
+  PRACTICAL OPTIMAL:
+  > Stand on " verbose": press  F<space>  to go to space before verbose.
+  > Press  dt,  to delete forward to (not including) next comma.
+  > Result: def fetch(url, timeout=30, retries=3):
+
+  KEYSTROKE COUNT: F<space> (2) + dt, (3) = 5 keystrokes total
+  OPTIMAL: 5
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2c. WARM-UP: Swap Two Words                                 Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE (cursor on "width"):
+
+      height, width = get_dimensions()
+
+  AFTER:
+
+      width, height = get_dimensions()
+
+  HINT: Delete first word, move past second word, put it back.
+
+  OPTIMAL:
+  > On "height": press  dawwP
+  > daw = delete a word (including trailing space/comma -- wait, "height,"
+  > is not just a word, the comma is separate).
+
+  BETTER APPROACH:
+  > On "h" of "height": press  de  to delete "height" (leaves ", width").
+  > Press  w  to move to "width". Press  P  to put "height" before "width".
+  > Now it reads: ", heightwidth = ...". That is wrong.
+
+  SIMPLEST CORRECT:
+  > On "h": press  dww  (delete word + space, move to next word).
+  > Wait: dw deletes "height" but the comma stays: ", width".
+  > Try:  df,  to delete "height," -- then  w  to jump to "width",
+  > then  ea, height  (go to end of width, append ", height").
+
+  ACTUALLY OPTIMAL using registers:
+  > On "height": "adaw  (delete a word into register a).
+  > Cursor is now on "width". Press  B  to go to beginning of word.
+  > Press  Pw  to paste before, jump past. No, too complex.
+
+  PRACTICAL OPTIMAL:
+  > Use substitution:  :s/height, width/width, height/<CR>
+  > KEYSTROKE COUNT: 35 (long but guaranteed correct)
+
+  MACRO APPROACH:
+  > On "height":  dawElp
+  > daw = delete "height " (the word and trailing space). Hmm, actually
+  > "height," makes daw grab "height,". Let me not overthink this.
+
+  BEST APPROACH for this specific case:
+  > On "height":  cw  to change word, type  width  kj  then  ww  to
+  > navigate to the old "width", press  cw  type  height  kj .
+  > KEYSTROKE COUNT: cw(2) + width(5) + kj(2) + ww(2) + cw(2) + height(6)
+  > + kj(2) = 21.
+
+  > OR: Just use  :s/height, width/width, height/<CR>  -- 35 keys but
+  > foolproof.
+
+  OPTIMAL: :s/height, width/width, height/<CR>  = 35 keystrokes
+  (Sometimes the "clever" way is not shorter. Substitution is reliable.)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  2d. WARM-UP: Duplicate and Modify a Line                    Difficulty: ★☆☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE (cursor on this line):
+
+      log.info("Processing started")
+
+  AFTER (two lines):
+
+      log.info("Processing started")
+      log.info("Processing complete")
+
+  HINT: Duplicate the line, then change one word.
+
+  OPTIMAL:
+  > yyp       (yank line, paste below) -- 3 keystrokes
+  > f s       (find space, position on "started") -- wait, there are
+  >            multiple spaces. Better: /started<CR> -- 9 keystrokes.
+
+  SIMPLER:
+  > yyp       (duplicate line) -- 3 keystrokes
+  > $b        (go to end of line, back one word to "started") -- but
+  >           the quote and paren are in the way. Use  f"  to find
+  >           the last quote? No, use  $F"b  -- end, back-find quote,
+  >           back one word? Getting complicated.
+
+  PRACTICAL OPTIMAL:
+  > yyp              (yank and paste) -- 3 keystrokes
+  > /started<CR>     (find "started") -- 9 keystrokes
+  > ciw              (change inner word) -- 3 keystrokes (c, i, w)
+  > complete         (type new word) -- 8 keystrokes
+  > kj               (escape) -- 2 keystrokes
+
+  TOTAL: 3 + 9 + 3 + 8 + 2 = 25 keystrokes
+
+  FASTER:
+  > yyp              -- 3
+  > fscw             -- (fs finds 's' of started, cw changes word) -- 4
+  > complete         -- 8
+  > kj               -- 2
+  TOTAL: 3 + 4 + 8 + 2 = 17 keystrokes
+  (But  fs  might land on the wrong 's'. Use  2fs  if needed = 3.)
+
+  OPTIMAL: 17-18 keystrokes
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3. INTERMEDIATE: camelCase to snake_case                    Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE:
+
+      processData = None
+      getUserName = None
+      setMaxRetries = None
+      handleError = None
+
+  AFTER:
+
+      process_data = None
+      get_user_name = None
+      set_max_retries = None
+      handle_error = None
+
+  HINT: For each capital letter, insert an underscore before it and
+  lowercase the letter. Do the first one, then build a substitution.
+
+  APPROACH 1 -- MANUAL (for learning):
+  > On "processData": press  fD  to find the D.
+  > Press  i_  kj  to insert underscore before it (4 keystrokes).
+  > Press  ~  to toggle case (D becomes d) (1 keystroke).
+  > Repeat for next line:  j0  then  fG  then  i_  kj  ~
+  > This is slow for 4 lines.
+
+  APPROACH 2 -- SUBSTITUTION (optimal):
+  > Select all 4 lines with  V3j  (3 keystrokes).
+  > Type  :  (command mode, range auto-filled).
+  > Type  s/\(\l\)\(\u\)/\1_\l\2/g<CR>
+  > This regex: find lowercase (\l) followed by uppercase (\u),
+  > replace with: lowercase + _ + lowercased-uppercase.
+
+  FULL COMMAND:  V3j:s/\(\l\)\(\u\)/\1_\l\2/g<CR>
+  KEYSTROKE COUNT: 3 + 1 + 28 + 1 = 33 keystrokes (handles ALL 4 lines)
+  MANUAL: roughly 10 keystrokes per line x 4 = 40+
+
+  OPTIMAL: 33 (substitution wins for 4+ occurrences)
+
+  NOTE: The regex  \l  matches a lowercase letter,  \u  matches an
+  uppercase letter, and  \l  in the replacement lowercases the next
+  character. This is Vim-specific regex syntax.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3b. INTERMEDIATE: Add Error Handling                        Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE:
+
+      def fetch_data(url):
+          response = requests.get(url)
+          data = response.json()
+          return data
+
+  AFTER:
+
+      def fetch_data(url):
+          try:
+              response = requests.get(url)
+              data = response.json()
+              return data
+          except requests.RequestException as e:
+              logger.error(f"Failed to fetch {url}: {e}")
+              raise
+
+  HINT: You need to wrap 3 lines in a try block and add an except block.
+
+  APPROACH:
+  > 1. Navigate to the line  response = requests.get(url)
+  > 2. Press  V2j  to select the 3 body lines (3 keystrokes).
+  > 3. Press  >  to indent them one level (1 keystroke). Now they are
+  >    at 8 spaces (inside the try block).
+  > 4. Press  O  to open a line above the selection. Type:
+  >      try:  (8 keystrokes including 4 spaces + "try:" + kj)
+  > 5. Navigate below the return line. Press  o  and type:
+  >      except requests.RequestException as e:
+  >          logger.error(f"Failed to fetch {url}: {e}")
+  >          raise
+  > 6. Press  kj  to exit insert mode.
+
+  KEYSTROKE COUNT: Roughly 3 + 1 + 2 + 4 + 3 + 2 + typing = ~80
+  (This is a structural change -- speed comes from confidence, not
+  minimal keystrokes.)
+
+  OPTIMAL TIME TARGET: Under 30 seconds.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3c. INTERMEDIATE: List to Dict Comprehension                Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE:
+
+      names = [user.name for user in users if user.active]
+
+  AFTER:
+
+      names = {user.id: user.name for user in users if user.active}
+
+  HINT: Change brackets, add key: prefix to the expression.
+
+  APPROACH:
+  > 1. Press  f[  to find the opening bracket. Press  r{  (2 keystrokes).
+  > 2. Press  f]  to find the closing bracket. Press  r}  (2 keystrokes).
+  > 3. Press  F{  to go back to the opening brace.
+  > 4. Press  l  to move inside. Press  i  to insert mode.
+  > 5. Type  user.id:   (9 keystrokes including the space after colon).
+  > 6. Press  kj  (2 keystrokes).
+
+  TOTAL: 2 + 2 + 2 + 1 + 1 + 9 + 2 = 19 keystrokes
+  OPTIMAL: 19
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  3d. INTERMEDIATE: Extract Constants                         Difficulty: ★★☆
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE:
+
+      def calculate_shipping(weight):
+          if weight < 5:
+              return weight * 2.50
+          elif weight < 20:
+              return weight * 1.75
+          else:
+              return weight * 1.25 + 10.00
+
+  AFTER:
+
+      LIGHT_RATE = 2.50
+      MEDIUM_RATE = 1.75
+      HEAVY_RATE = 1.25
+      HEAVY_SURCHARGE = 10.00
+
+      def calculate_shipping(weight):
+          if weight < 5:
+              return weight * LIGHT_RATE
+          elif weight < 20:
+              return weight * MEDIUM_RATE
+          else:
+              return weight * HEAVY_RATE + HEAVY_SURCHARGE
+
+  HINT: Add the constants at the top first, then substitute each value.
+
+  APPROACH:
+  > 1. Press  gg  to go to top of file (or above the function).
+  > 2. Press  O  to open a line above. Type the 4 constant lines.
+  > 3. Leave a blank line, then press  kj  to exit insert.
+  > 4. Now substitute each value:
+  >    :7,13s/2\.50/LIGHT_RATE/g<CR>     (use line numbers or visual range)
+  >    :7,13s/1\.75/MEDIUM_RATE/g<CR>
+  >    :7,13s/1\.25/HEAVY_RATE/g<CR>
+  >    :7,13s/10\.00/HEAVY_SURCHARGE/g<CR>
+
+  OPTIMAL TIME TARGET: Under 45 seconds.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4. ADVANCED: Restructure a Python Class                     Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE:
+
+      class Animal:
+          def __init__(self, name, sound):
+              self.name = name
+              self.sound = sound
+
+          def speak(self):
+              return f"{self.name} says {self.sound}"
+
+          def describe(self):
+              return f"I am {self.name}"
+
+      class Dog(Animal):
+          def fetch(self, item):
+              return f"{self.name} fetches {item}"
+
+  AFTER:
+
+      class Animal:
+          def __init__(self, name):
+              self.name = name
+
+          def describe(self):
+              return f"I am {self.name}"
+
+      class SpeakingAnimal(Animal):
+          def __init__(self, name, sound):
+              super().__init__(name)
+              self.sound = sound
+
+          def speak(self):
+              return f"{self.name} says {self.sound}"
+
+      class Dog(SpeakingAnimal):
+          def fetch(self, item):
+              return f"{self.name} fetches {item}"
+
+  CHANGES:
+  1. Remove "sound" from Animal.__init__ -- delete param and body line.
+  2. Move speak() from Animal to a new SpeakingAnimal class.
+  3. Add SpeakingAnimal class between Animal and Dog.
+  4. Change Dog to inherit from SpeakingAnimal.
+
+  APPROACH:
+  > 1. In Animal.__init__:  find  , sound  and delete with  df)  then
+  >    type  )  to close the paren. Delete the  self.sound = sound  line.
+  > 2. Delete the speak method from Animal:  navigate to  def speak ,
+  >    press  V  then  j  to select both lines, press  d .
+  > 3. Move to the blank line between Animal and Dog.
+  > 4. Press  O  and type the full SpeakingAnimal class.
+  > 5. In the Dog class line:  change  Animal  to  SpeakingAnimal  using
+  >    ci(  to change the inheritance.
+
+  OPTIMAL TIME TARGET: Under 90 seconds.
+  HINT: The hardest part is typing the new class. Focus on accuracy
+  over speed -- one typo costs more time than 5 saved keystrokes.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4b. ADVANCED: Dockerfile to Multi-Stage                     Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE:
+
+      FROM python:3.12-slim
+      WORKDIR /app
+      COPY requirements.txt .
+      RUN pip install --no-cache-dir -r requirements.txt
+      COPY . .
+      RUN python -m pytest tests/
+      RUN pip install gunicorn
+      EXPOSE 8000
+      CMD ["gunicorn", "app:create_app()", "-b", "0.0.0.0:8000"]
+
+  AFTER:
+
+      FROM python:3.12-slim AS builder
+      WORKDIR /app
+      COPY requirements.txt .
+      RUN pip install --no-cache-dir -r requirements.txt
+      COPY . .
+      RUN python -m pytest tests/
+
+      FROM python:3.12-slim AS runner
+      WORKDIR /app
+      COPY --from=builder /app /app
+      RUN pip install gunicorn
+      EXPOSE 8000
+      CMD ["gunicorn", "app:create_app()", "-b", "0.0.0.0:8000"]
+
+  CHANGES:
+  1. Add  AS builder  to the first FROM line.
+  2. Insert a blank line + second FROM line after the test RUN.
+  3. Add WORKDIR and COPY --from=builder lines.
+  4. Move the remaining lines into the second stage (already in place).
+
+  APPROACH:
+  > 1. On the first FROM line:  press  A  to append. Type   AS builder .
+  >    Press  kj .  (12 keystrokes)
+  > 2. Navigate to the pytest RUN line:  /pytest<CR>  (8 keystrokes).
+  > 3. Press  o  kj  o  to add a blank line and a new line.
+  > 4. Type  FROM python:3.12-slim AS runner  kj  (34 + 2).
+  > 5. Press  o  to add lines for WORKDIR and COPY --from.
+
+  OPTIMAL TIME TARGET: Under 60 seconds.
+  KEYSTROKE COUNT: Approximately 100-110 total.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  4c. ADVANCED: Flat Dict to Nested YAML                      Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  BEFORE (Python dict):
+
+      config = {
+          "database_host": "localhost",
+          "database_port": 5432,
+          "database_name": "myapp",
+          "cache_host": "localhost",
+          "cache_port": 6379,
+          "server_host": "0.0.0.0",
+          "server_port": 8000,
+          "server_workers": 4,
+      }
+
+  AFTER (YAML):
+
+      database:
+        host: localhost
+        port: 5432
+        name: myapp
+      cache:
+        host: localhost
+        port: 6379
+      server:
+        host: 0.0.0.0
+        port: 8000
+        workers: 4
+
+  HINT: This requires multiple techniques: delete characters, change
+  structure, remove quotes. A mix of macros and substitution works best.
+
+  APPROACH:
+  > 1. First, strip the Python dict syntax:
+  >    :%s/"//g          (remove all double quotes)
+  >    Delete the  config = {  line and the  }  line.
+  > 2. Remove trailing commas:  :%s/,$//
+  > 3. Now you have lines like:  database_host: localhost
+  >    Group by prefix. Insert group headers:
+  >    Navigate to first "database_" line, press  O , type  database:
+  >    Then indent the database lines with  V2j>
+  >    Remove the  database_  prefix:  Ctrl-v  2j  then  e  then  d
+  >    to block-delete the prefix.
+  > 4. Repeat for cache_ and server_ groups.
+
+  OPTIMAL TIME TARGET: Under 2 minutes.
+  (This one is hard. Take your time and plan each step.)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5. FINAL BOSS: Find the Bug                                 Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  SCENARIO: A Python project has a bug. Your task is to find it, fix
+  it, add a test, and refactor -- using the full Neovim workflow.
+
+  SET UP: Copy this code into a file in practice_files/sample_project/
+  (or edit an existing file).
+
+  BUGGY CODE:
+
+      class UserService:
+          def __init__(self, db):
+              self.db = db
+              self._cache = {}
+
+          def get_user(self, user_id):
+              if user_id in self._cache:
+                  return self._cache[user_id]
+              user = self.db.find_user(user_id)
+              self._cache[user_id] = user
+              return user
+
+          def update_user(self, user_id, data):
+              self.db.update_user(user_id, data)
+              return self.get_user(user_id)   # BUG: returns stale cache
+
+          def delete_user(self, user_id):
+              self.db.delete_user(user_id)
+              # BUG: never clears cache
+
+          def get_active_users(self):
+              users = self.db.find_all()
+              return [u for u in users if u.active]   # may be None
+
+  THE BUGS:
+  1. update_user returns cached (stale) data instead of fresh data.
+  2. delete_user never invalidates the cache.
+  3. get_active_users does not handle None from find_all.
+
+  YOUR MISSION:
+  > TIME TARGET: Under 3 minutes for all of the following.
+
+  STEP 1 -- FIND:
+  > Open the file with  Space ff .
+  > Read through the class with  Space cs  (Aerial outline).
+  > Use  K  to inspect methods. Read the code.
+
+  STEP 2 -- FIX BUG 1 (update_user returns stale cache):
+  > Navigate to update_user. The fix: invalidate cache before returning.
+  > Add this line before the return:
+  >   self._cache.pop(user_id, None)
+  > Place cursor on the return line, press  O , type the fix.
+
+  STEP 3 -- FIX BUG 2 (delete_user never clears cache):
+  > Navigate to delete_user. Add after db.delete_user:
+  >   self._cache.pop(user_id, None)
+  > Same pattern: press  o  at the end of the db line.
+
+  STEP 4 -- FIX BUG 3 (get_active_users None handling):
+  > Navigate to get_active_users. Change the return line to:
+  >   users = self.db.find_all() or []
+  > Place cursor on the find_all() line, press  A , type   or []  kj .
+
+  STEP 5 -- ADD TEST:
+  > Open a split:  Space sv .
+  > Open or create a test file.
+  > Write a test that verifies update_user returns fresh data:
+
+      def test_update_user_invalidates_cache(mock_db):
+          service = UserService(mock_db)
+          service.get_user(1)  # populate cache
+          service.update_user(1, {"name": "new"})
+          result = service.get_user(1)
+          assert result.name == "new"
+
+  STEP 6 -- REFACTOR:
+  > Go back to the source file.
+  > Extract cache invalidation into a private method:
+  >   def _invalidate_cache(self, user_id):
+  >       self._cache.pop(user_id, None)
+  > Then replace both  self._cache.pop(...)  calls with
+  >   self._invalidate_cache(user_id)
+  > Use  Space rn  if renaming, or manual substitution.
+
+  STEP 7 -- VERIFY:
+  > Run tests from the terminal split:  Space tt
+  > python -m pytest <test_file> -v
+
+  SUCCESS CRITERIA:
+  - All 3 bugs fixed.
+  - Test written and passing.
+  - Cache invalidation extracted into a method.
+  - Completed in under 3 minutes.
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  5b. FINAL BOSS: The Gauntlet                                Difficulty: ★★★
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  This is a pure speed challenge. Complete ALL of the following edits
+  in a single file. Time yourself.
+
+  START with this code in a new buffer ( :enew  then paste):
+
+      import os
+      import sys
+
+      DB_HOST = "localhost"
+      DB_PORT = "5432"
+      DB_NAME = "mydb"
+
+      def connect(host, port, name):
+          url = "postgresql://" + host + ":" + port + "/" + name
+          print("Connecting to " + url)
+          return url
+
+      def get_users(conn):
+          query = "SELECT * FROM users WHERE active = true"
+          result = conn.execute(query)
+          return result
+
+      def get_orders(conn, user_id):
+          query = "SELECT * FROM orders WHERE user_id = " + str(user_id)
+          result = conn.execute(query)
+          return result
+
+      def main():
+          conn = connect(DB_HOST, DB_PORT, DB_NAME)
+          users = get_users(conn)
+          for user in users:
+              orders = get_orders(conn, user["id"])
+              print(user["name"], len(orders))
+
+      if __name__ == "__main__":
+          main()
+
+  COMPLETE THESE 10 EDITS as fast as possible:
+
+  1. Add  from typing import Optional  after the sys import.
+  2. Change DB_PORT from string "5432" to integer 5432 (remove quotes).
+  3. Rename  connect  to  create_connection  (all occurrences).
+  4. Change string concatenation in connect to an f-string.
+  5. Change  print  in connect to  logging.debug .
+  6. Add type hints:  def get_users(conn) -> list[dict]:
+  7. Fix the SQL injection in get_orders: use parameterized query.
+  8. Add  Optional[str]  return type to get_orders.
+  9. Add error handling (try/except) around the for loop in main.
+  10. Add  import logging  after  import sys .
+
+  TIME TARGETS:
+  - Expert:    Under 2 minutes
+  - Advanced:  Under 3 minutes
+  - Good:      Under 5 minutes
+
+  HINT ON ORDERING: Do the imports first (top of file), then work your
+  way down. Use  :w  periodically. For the rename (#3), use  :%s  or
+  Space rn  (LSP rename). For the f-string (#4), delete the
+  concatenation and retype. For SQL injection (#7), use  ci"  to
+  rewrite the query string.
+
+  SUGGESTED KEYSTROKE SEQUENCES:
+  > Edit 1:  gg  then  /sys<CR>  then  o  then type the import.
+  > Edit 2:  /5432<CR>  then  ds"  (surround delete quotes).
+  > Edit 3:  :%s/connect/create_connection/g<CR>  (watch for "Connecting").
+  >          Better:  :%s/\bconnect\b/create_connection/g<CR>
+  > Edit 4:  Navigate to url line. Use  ci"  and retype as f-string.
+  > Edit 5:  /print("Connecting<CR>  then  ciw  type  logging.debug .
+  > Edit 6:  /def get_users<CR>  then  f)  then  a -> list[dict]  kj .
+  > Edit 7:  Navigate to the f-string SQL line. Rewrite with  cc .
+  > Edit 8:  /def get_orders<CR>  then  f)  then  a -> Optional[list[dict]]  kj .
+  > Edit 9:  Navigate to  for user  line. Wrap in try/except.
+  > Edit 10: gg  then  /sys<CR>  then  o  then type  import logging .
+
+  After completing all edits, your file should look clean, use f-strings,
+  have type hints, and have no SQL injection vulnerability.
+
+  THE FINAL QUESTION: How many total keystrokes did you use?
+  Can you do it again and beat your score?
+
+==============================================================================
+  LESSON 18 COMPLETE - Key Takeaways
+==============================================================================
+
+  1. THINK FIRST: Plan your edit before touching the keyboard.
+     The best Vim golfers spend more time reading than typing.
+
+  2. ciw IS YOUR BEST FRIEND: For changing a single word at the cursor,
+     nothing beats ciw. It works regardless of cursor position in the word.
+
+  3. SUBSTITUTION SCALES: For 3+ similar changes, :%s is almost always
+     faster than repeating manual edits. Use the \b word boundary anchor
+     to avoid unintended matches.
+
+  4. MACROS FOR STRUCTURE: When you need to make the same structural
+     change across multiple blocks (add tags, wrap functions, add params),
+     record a macro and replay it.
+
+  5. DOT REPEAT FOR PAIRS: When you need to make the same change in 2-3
+     places, do it once with an operator+motion, then use  n.  (find next,
+     repeat) to apply it to each occurrence.
+
+  6. VISUAL BLOCK FOR COLUMNS: Ctrl-v is unbeatable for adding or
+     changing text in the same column across multiple lines.
+
+  7. SPEED COMES FROM ACCURACY: One mistyped command that requires  u
+     to undo costs more than 10 "slow" correct keystrokes. Be precise.
+
+  CONGRATULATIONS: You have completed the Neovim Masterclass. You now
+  have the skills to edit any file, in any language, at expert speed.
+  The only thing left is practice. Keep challenging yourself, count
+  your keystrokes, and remember: the best editor is the one you master.
+
+==============================================================================

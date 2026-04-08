@@ -1,0 +1,301 @@
+==============================================================================
+  NEOVIM MASTERCLASS - Lesson 06: Marks, Jumps & Navigation
+==============================================================================
+
+  Efficient navigation separates fast Neovim users from fast typists.
+  Marks, jump list, change list, and navigation commands let you
+  teleport through code. Combined with your Telescope (leader+ff/fg)
+  and LSP (gd, gr) bindings, you never need the mouse.
+
+==============================================================================
+  SECTION 1: Local Marks (a-z)
+==============================================================================
+
+  ma — set mark a at cursor.  'a — jump to line.  `a — jump to exact
+  position (line + column).  :marks — view all.  :delmarks a — delete.
+  :delmarks! — delete all lowercase marks in buffer.
+
+  ............................................................................
+  TRY IT NOW: Set ma on __init__, mb on process, mc on save below.
+  Jump with 'a, 'b, 'c. Try `a for exact column. Check :marks.
+
+class OrderProcessor:
+    def __init__(self, db, logger):
+        self.db = db
+        self.logger = logger
+        self.validators = []
+
+    def process(self, order):
+        self.logger.info(f"Processing order {order.id}")
+        for validator in self.validators:
+            validator.check(order)
+        total = sum(item.price * item.qty for item in order.items)
+        order.total = total
+        return order
+
+    def save(self, order):
+        self.db.begin()
+        try:
+            self.db.insert("orders", order.to_dict())
+            for item in order.items:
+                self.db.insert("order_items", item.to_dict())
+            self.db.commit()
+        except Exception as e:
+            self.db.rollback()
+            self.logger.error(f"Failed to save: {e}")
+            raise
+  ............................................................................
+
+==============================================================================
+  SECTION 2: Global Marks (A-Z)
+==============================================================================
+
+  mA — set global mark (works across files). 'A opens the file and
+  jumps. Persists across sessions (stored in ShaDa).
+
+  WORKFLOW: mM in models.py, mV in views.py. 'M and 'V teleport
+  between them instantly.
+
+  ............................................................................
+  TRY IT NOW: mO on the class above. Open another file (leader+ff).
+  Set mT there. 'O teleports back here. 'T teleports there.
+  ............................................................................
+
+  TIP: Convention — mM=models, mV=views, mC=config, mT=tests.
+
+==============================================================================
+  SECTION 3: Jump List
+==============================================================================
+
+  Ctrl-o — jump BACK.  Ctrl-i — jump FORWARD.  :jumps — view list.
+
+  What creates a jump: /, ?, *, #, marks, G, :42, gd, gr, gg, {, },
+  %, Telescope picks. What does NOT: j, k, h, l, w, b, scrolling.
+
+  ............................................................................
+  TRY IT NOW: gg (top of file). /SECTION 3 Enter. 1G. /CHALLENGE
+  Enter. Now Ctrl-o repeatedly to retrace. Ctrl-i to go forward.
+  :jumps to see the list.
+  ............................................................................
+
+  TIP: Ctrl-o = "go back to where I was." After gd to a definition,
+  Ctrl-o brings you right back. The most useful navigation key.
+
+==============================================================================
+  SECTION 4: Change List
+==============================================================================
+
+  g; — jump to OLDER change position.  g, — jump to NEWER.
+  :changes — view list.  gi — jump to last insert and enter insert mode.
+
+  ............................................................................
+  TRY IT NOW: Edit Line A, kj. Edit Line C, kj. Edit Line E, kj.
+  Now g; three times retraces edits. g, goes forward. gi resumes
+  typing at last edit. :changes shows the list.
+
+  Line A: Edit me first
+  Line B: Skip me
+  Line C: Edit me second
+  Line D: Skip me
+  Line E: Edit me third
+  ............................................................................
+
+==============================================================================
+  SECTION 5: Other Navigation Commands
+==============================================================================
+
+  gd ...... Go to definition (LSP in your config)
+  gf ...... Go to file under cursor (Ctrl-o to return)
+  gi ...... Go to last insert position + enter insert mode
+  `` ...... Toggle between current and last jump position
+  '' ...... Same but line-wise
+
+  AUTOMATIC MARKS:
+  `. (last change), `" (last exit position), `[ `] (last yank/change
+  start/end), `< `> (last visual selection start/end)
+
+  ............................................................................
+  TRY IT NOW: Edit somewhere, scroll away with Ctrl-d, press gi to
+  return and resume typing. Press kj, `` to toggle back. Place cursor
+  on "config.yaml" below and press gf.
+
+    # See config.yaml for database settings
+    from pathlib import Path
+  ............................................................................
+
+==============================================================================
+  CHALLENGE 1: Navigate Python Class                          Difficulty: *
+==============================================================================
+
+  GOAL: Set marks on methods, jump between them to add logging lines.
+
+  Tasks: mi on __init__, mv on validate, me on execute.
+  'v then o to add: self.logger.info("Validating"), kj.
+  'e then o to add: self.logger.info("Executing"), kj.
+  'i to verify __init__ unchanged.
+
+  ---- BEFORE ----
+class TaskRunner:
+    def __init__(self, name, config):
+        self.name = name
+        self.config = config
+        self.logger = logging.getLogger(name)
+        self.results = []
+
+    def validate(self, task):
+        if not task.get("name"):
+            raise ValueError("Task must have a name")
+        if not task.get("command"):
+            raise ValueError("Task must have a command")
+        if task.get("timeout", 0) < 0:
+            raise ValueError("Timeout cannot be negative")
+        return True
+
+    def execute(self, task):
+        self.validate(task)
+        start = time.time()
+        result = subprocess.run(
+            task["command"], shell=True,
+            capture_output=True,
+            timeout=task.get("timeout", 300)
+        )
+        elapsed = time.time() - start
+        self.results.append({
+            "task": task["name"],
+            "returncode": result.returncode,
+            "elapsed": elapsed,
+        })
+        return result
+
+    def report(self):
+        for r in self.results:
+            status = "PASS" if r["returncode"] == 0 else "FAIL"
+            print(f"[{status}] {r['task']} ({r['elapsed']:.2f}s)")
+  ---- END BEFORE ----
+
+  ---- AFTER ----
+  (Same, but validate has "self.logger.info("Validating")" as first
+  line, execute has "self.logger.info("Executing")" as first line.)
+  ---- END AFTER ----
+
+  HINT: 'v jumps to validate. o opens line below. Type the log call.
+  kj back to normal. 'e for execute, repeat.
+
+  OPTIMAL: mi, mv, me (set marks) + 'v o (log) kj + 'e o (log) kj
+
+==============================================================================
+  CHALLENGE 2: Multi-File Navigation                          Difficulty: **
+==============================================================================
+
+  GOAL: Practice global marks + jump list across multiple files.
+
+  Step 1:  :e /tmp/nvim_nav/models.py  — type class below, :w
+    class User:
+        def __init__(self, username, email):
+            self.username = username
+            self.email = email
+        def full_profile(self):
+            return {"user": self.username, "email": self.email}
+
+  Step 2: mM on class line.
+
+  Step 3:  :e /tmp/nvim_nav/views.py  — type function below, :w
+    def user_profile(request, user_id):
+        user = User.objects.get(id=user_id)
+        return render(request, "profile.html", user.full_profile())
+
+  Step 4: mV on function line. Now practice:
+    'M (teleport to models) -> 'V (teleport to views)
+    Ctrl-o (back) -> Ctrl-i (forward)
+    Cursor on "full_profile()", gd -> LSP jumps to definition.
+  Clean up: :!rm -rf /tmp/nvim_nav
+
+==============================================================================
+  CHALLENGE 3: Edit-Jump Workflow                             Difficulty: ***
+==============================================================================
+
+  GOAL: Edit multiple locations using marks, change list, and jump
+  list together. Perform these tasks in order:
+
+  1) Add type hints: change __init__(self, host, port, database) to
+     __init__(self, host: str, port: int, database: str)
+  2) Scroll away and read the query method (do not edit).
+  3) g; or gi to return to your __init__ edit.
+  4) Add docstring: o then '"""Initialize database connection."""'
+  5) /def connect Enter to jump to connect method.
+  6) Wrap connection in try/except (add error handling).
+  7) Ctrl-o to jump back. :changes to review edit locations.
+
+  ---- PRACTICE CODE ----
+class DatabaseManager:
+    def __init__(self, host, port, database):
+        self.host = host
+        self.port = port
+        self.database = database
+        self.connection = None
+
+    def connect(self):
+        self.connection = psycopg2.connect(
+            host=self.host, port=self.port, database=self.database
+        )
+        self.cursor = self.connection.cursor()
+
+    def query(self, sql, params=None):
+        self.cursor.execute(sql, params or ())
+        columns = [desc[0] for desc in self.cursor.description]
+        return [dict(zip(columns, row)) for row in self.cursor.fetchall()]
+
+    def insert(self, table, data):
+        cols = ", ".join(data.keys())
+        vals = ", ".join(["%s"] * len(data))
+        self.cursor.execute(f"INSERT INTO {table} ({cols}) VALUES ({vals})",
+                            list(data.values()))
+        self.connection.commit()
+
+    def close(self):
+        if self.connection:
+            self.connection.close()
+  ---- END PRACTICE CODE ----
+
+  ---- EXPECTED (key changes) ----
+    def __init__(self, host: str, port: int, database: str):
+        """Initialize database connection."""
+        ...
+    def connect(self):
+        try:
+            self.connection = psycopg2.connect(...)
+            self.cursor = self.connection.cursor()
+        except psycopg2.OperationalError as e:
+            raise ConnectionError(f"Failed to connect: {e}")
+  ---- END EXPECTED ----
+
+  NAVIGATION: mi (mark) -> edit -> scroll to query -> g;/gi (return)
+  -> /def connect (search jump) -> edit -> Ctrl-o (back) -> :changes
+
+==============================================================================
+  QUICK REFERENCE: Marks, Jumps & Navigation
+==============================================================================
+
+  ma / 'a / `a ...... Set / jump to line / jump to exact position
+  mA / 'A ........... Global marks (cross-file, persistent)
+  Ctrl-o / Ctrl-i ... Jump list back / forward
+  g; / g, ........... Change list back / forward
+  gi ................ Last insert + insert mode
+  `` ................ Toggle last jump position
+  gd / gf ........... Go to definition / file under cursor
+  `. `[ `] `< `> .... Auto marks: change/yank/visual positions
+  YOUR CONFIG: leader+ff/fg/fb/fr, gd/gr, Ctrl-h/j/k/l (splits)
+
+==============================================================================
+  LESSON COMPLETE - Key Takeaways
+==============================================================================
+
+  1. Local marks (a-z): per-buffer bookmarks. ma to set, 'a or `a.
+  2. Global marks (A-Z): cross-file teleports. Persist across sessions.
+  3. Jump list (Ctrl-o/Ctrl-i): auto breadcrumbs. Ctrl-o is essential.
+  4. Change list (g;/g,): tracks edit locations. gi resumes typing.
+  5. Combine all: marks for anchors, jumps for back-and-forth,
+     change list to return to recent edits.
+
+  Next lesson: Search & Replace (Lesson 07)
+==============================================================================
